@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NFT holder puller</title>
+<meta name="description" content="Grab the wallets behind any NFT collection. Paste an OpenSea link, choose top 5, 10, 25 or all, and copy the list.">
+<meta property="og:title" content="NFT holder puller"><meta property="og:description" content="Grab the wallets behind any NFT collection, ready to copy.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23fff'/%3E%3Cpath d='M2 16a14 14 0 0 1 28 0z' fill='%23ef3e36'/%3E%3Ccircle cx='16' cy='16' r='14' fill='none' stroke='%231f1640' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lilita+One&display=swap">
+<style>
+:root{color-scheme:light dark;--hero:light-dark(#ffd02f,#2a1c52);--on:light-dark(#1f1640,#fff6d6);--bg:light-dark(#fff,#170f30);--card:light-dark(#fff,#221742);--ink:light-dark(#1f1640,#f6f1ff);--mut:light-dark(#5d5579,#b9aedb);--line:light-dark(#ddd8ea,#43356f);--red:#ef3e36;--btn:light-dark(#1f1640,#ffd02f);--btnt:light-dark(#fff,#1f1640);--bar:light-dark(#2fa8e0,#4cc3f5);--soft:light-dark(#eaf6fd,#2c2054)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Lilita One",Figtree,"Arial Rounded MT Bold",sans-serif;font-weight:400;line-height:1.02;margin:0;text-wrap:balance}h1{font-size:clamp(40px,7vw,68px)}h2{font-size:clamp(28px,4.4vw,42px)}
+p{margin:0}a{color:inherit}.mut{color:var(--mut)}label,.lb{font-weight:700}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.in{max-width:1120px;margin:auto}.grp{display:grid;gap:8px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,input,textarea,select{font:inherit;color:var(--ink)}
+button{min-height:44px;padding:8px 16px;border:2px solid var(--ink);border-radius:12px;background:var(--card);font-weight:700;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #2fa8e0;outline-offset:3px}
+[aria-pressed=true]{background:var(--btn);border-color:var(--btn);color:var(--btnt);opacity:1!important}
+input[type=text],textarea,select{width:100%;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:9px 12px;min-height:46px}
+textarea{font:13px/1.65 ui-monospace,Menlo,monospace;resize:vertical}code{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{background:var(--hero);color:var(--on);padding-bottom:0}
+.hero{display:grid;gap:8px 48px;grid-template-columns:minmax(0,1fr);align-items:end}
+.ctl{display:grid;gap:18px;padding-bottom:clamp(24px,4vw,52px)}.lead{font-size:18px;max-width:34ch;margin-top:10px}
+.pic{aspect-ratio:440/335;overflow:hidden;margin-inline:auto;width:min(84%,330px)}.pic svg{display:block;width:100%;margin-top:-13.6%}@media(max-width:859px){.top{padding-top:0}}
+@media(min-width:860px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,440px)}.ctl{grid-row:1/3;grid-column:1}.pic{aspect-ratio:auto;width:100%;grid-column:2;grid-row:1/3;align-self:stretch;display:flex;flex-direction:column}.pic svg{margin:0;flex:none}.pic::after{content:'';flex:1;margin-top:-1px;background:linear-gradient(90deg,transparent 7.73%,#ef3e36 7.73% 85.45%,#b9231f 85.45% 92.27%,transparent 92.27%)}}
+.panel{background:var(--card);color:var(--ink);border-radius:20px;padding:clamp(16px,2.4vw,26px);display:grid;gap:18px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.hint{font-size:14px;color:var(--mut)}
+.ch{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center}#cid{grid-column:2}
+#sizes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#sizes button{padding:8px 2px}
+.go{display:flex;gap:8px}#pull{flex:1;min-height:60px;font:400 24px "Lilita One",Figtree,sans-serif;background:var(--red);border:0;border-bottom:6px solid #a81f1b;border-radius:16px;color:#fff}#pull:active:not(:disabled){border-bottom-width:2px;margin-top:4px}#pull:disabled{background:light-dark(#e9e4f2,#3a2c66);border-color:light-dark(#cfc8de,#2c2054);color:var(--mut);opacity:1}
+#msg{font-weight:700}#msg:empty{display:none}#hits{display:grid;gap:8px}#hits:empty{display:none}#hits button{text-align:left;width:100%}#hits span{display:block;font-weight:400;font-size:14px;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:700;min-height:44px;padding:10px 0}details ol{margin:0 0 8px;padding-left:22px;display:grid;gap:4px}
+#claw{transition:transform .6s}.busy #claw{animation:grab 3.2s ease-in-out infinite}.won #prize{opacity:1}#prize{opacity:0}.busy .lamp:nth-child(odd){animation:bl .5s steps(2) infinite}.busy .lamp:nth-child(even){animation:bl .5s steps(2) .25s infinite}
+@keyframes grab{0%,100%{transform:translate(-70px,0)}25%{transform:translate(60px,0)}45%,55%{transform:translate(60px,92px)}75%{transform:translate(60px,0)}}@keyframes bl{50%{fill:#ef3e36}}
+</style>
+<header class="band top" id="top"><div class="in hero">
+<div class="pic"><svg viewBox="0 0 440 500" role="img" aria-label="A red claw machine full of colorful capsules">
+<defs><clipPath id="gl"><rect x="62" y="92" width="316" height="238" rx="10"/></clipPath><linearGradient id="sk" x2="0" y2="1"><stop stop-color="#bfeaff"/><stop offset="1" stop-color="#8fd3f4"/></linearGradient></defs>
+<path d="M34 64Q34 14 84 14H356Q406 14 406 64V500H34Z" fill="#ef3e36"/><path d="M362 14Q406 16 406 64V500H376V64Q376 24 356 14Z" fill="#b9231f"/><path d="M50 66Q50 30 84 28" fill="none" stroke="#ff8a7d" stroke-width="7" stroke-linecap="round"/>
+<rect x="76" y="32" width="288" height="44" rx="22" fill="#1f1640"/><g id="lamps"></g>
+<rect x="52" y="82" width="336" height="258" rx="16" fill="#8f1815"/><rect x="62" y="92" width="316" height="238" rx="10" fill="url(#sk)"/>
+<g clip-path="url(#gl)"><path d="M62 104H378" stroke="#4b3f7d" stroke-width="9"/><ellipse cx="220" cy="336" rx="190" ry="60" fill="#5fb2db"/><g id="back"></g>
+<g id="claw"><path d="M220-160V150" stroke="#4b3f7d" stroke-width="6"/><rect x="196" y="96" width="48" height="18" rx="6" fill="#1f1640"/><g id="prize"><circle cx="220" cy="206" r="24" fill="#fff"/><path d="M196 206A24 24 0 0 1 244 206Z" fill="#ffd02f"/><circle cx="220" cy="206" r="24" fill="none" stroke="#1f1640" stroke-width="3"/></g><rect x="200" y="144" width="40" height="26" rx="9" fill="#6f63a3"/><rect x="200" y="144" width="14" height="26" rx="7" fill="#9a90c8"/><g fill="none" stroke="#1f1640" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M206 170L188 194L200 226"/><path d="M234 170L252 194L240 226"/><path d="M220 170V184"/></g></g>
+<g id="front"></g><path d="M86 92H134L74 330H62V180Z" fill="#fff" opacity=".28"/></g>
+<path d="M34 352H406V392H34Z" fill="#ffb81c"/><path d="M376 352H406V392H376Z" fill="#d98e00"/><ellipse cx="118" cy="372" rx="26" ry="9" fill="#1f1640"/><path d="M118 370L128 342" stroke="#1f1640" stroke-width="8" stroke-linecap="round"/><circle cx="130" cy="336" r="14" fill="#2fa8e0"/><circle cx="126" cy="331" r="4" fill="#c9efff"/><ellipse cx="196" cy="374" rx="20" ry="9" fill="#8f1815"/><ellipse cx="196" cy="369" rx="20" ry="9" fill="#ef3e36"/>
+<rect x="246" y="410" width="110" height="78" rx="12" fill="#8f1815"/><rect x="255" y="419" width="92" height="69" rx="7" fill="#1f1640"/><circle cx="292" cy="474" r="20" fill="#fff"/><path d="M272 474A20 20 0 0 1 312 474Z" fill="#2fa8e0"/><rect x="72" y="418" width="130" height="50" rx="10" fill="#b9231f"/><path d="M92 434H182M92 450H152" stroke="#ff8a7d" stroke-width="6" stroke-linecap="round"/></svg></div>
+<div class="ctl"><div><h1>NFT holder puller</h1><p class="lead">Grab the wallets behind any NFT collection, ready to copy.</p></div>
+<div class="panel">
+<div class="grp" id="cw"><span class="lb" id="cl">Your collections</span><div class="row" id="cols" role="group" aria-labelledby="cl"></div></div>
+<form id="addf" class="grp"><label for="link">Add a collection</label>
+<div class="add"><input type="text" id="link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="OpenSea link or 0x contract"><button>Add</button></div>
+<p class="hint">Paste the link to a collection, or to any NFT in it.</p>
+<div class="ch"><label for="chain">Chain</label><select id="chain"></select><input type="text" id="cid" inputmode="numeric" placeholder="Chain ID" aria-label="Chain ID" hidden></div></form>
+<div class="grp"><span class="lb" id="sl">How many holders</span><div id="sizes" role="group" aria-labelledby="sl"></div></div>
+<div class="go"><button id="pull">Pull live list</button><button id="stop" hidden>Stop</button></div>
+<p id="msg" role="status"></p>
+<div id="hits"></div>
+</div></div>
+</div></header>
+<style>
+main .in{display:grid;gap:26px}.two{display:grid;gap:28px 44px;grid-template-columns:minmax(0,1fr);align-items:start}@media(min-width:860px){.two{grid-template-columns:minmax(0,1fr) minmax(0,400px)}.side{order:2}}
+#list{list-style:none;margin:0;padding:0}
+#list li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 0;border-bottom:2px solid var(--line)}
+.av{position:relative;width:48px;height:48px}.av svg{display:block;width:100%;border-radius:50%}.av b{position:absolute;right:-6px;bottom:-6px;min-width:25px;height:25px;padding:0 5px;border-radius:13px;border:2px solid var(--bg);background:var(--btn);color:var(--btnt);font-size:13px;line-height:21px;text-align:center}
+li:nth-child(1) .av b{background:#ffc21a;color:#1f1640}li:nth-child(2) .av b{background:#c9d2de;color:#1f1640}li:nth-child(3) .av b{background:#e8955a;color:#1f1640}
+.ad{display:flex;flex-wrap:wrap;gap:0 12px}.ad a{font:600 14px/1.6 ui-monospace,Menlo,monospace}.st{font-size:14px;color:var(--mut)}.st.warn{color:var(--ink);font-weight:700}
+.bar{height:12px;border-radius:6px;background:var(--soft);margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;border-radius:6px;background:var(--bar)}li:nth-child(1) .bar i{background:var(--red)}
+.ct{display:grid;justify-items:end}.ct strong{font:400 26px/1 "Lilita One",Figtree,sans-serif}.ct button{min-height:44px;padding:4px 0;border:0;background:none;font-size:14px;font-weight:600;color:var(--mut);text-decoration:underline}
+.side{display:grid;gap:14px;background:var(--soft);border-radius:20px;padding:clamp(16px,2.4vw,24px)}#pad{height:210px}#copy{flex:1 1 100%;min-height:54px;background:var(--btn);border-color:var(--btn);color:var(--btnt);font-size:18px}.side .row button{flex-grow:1}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400}.chk input{width:22px;height:22px;accent-color:#ef3e36;flex:none}#more{padding-top:14px}#more:empty{display:none}
+#how{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));margin:0;padding:0;list-style:none}#how li{background:var(--soft);border-radius:20px;padding:20px}#how .big{font-size:24px;display:block;margin-bottom:6px}
+</style>
+<main class="band"><div class="in">
+<div class="grp"><h2 id="ttl"></h2><p id="meta" class="mut"></p></div>
+<ul id="how"><li><span class="big">Drop in a link</span>Paste an OpenSea link. Ethereum, Robinhood Chain, Base and more all work.</li><li><span class="big">Pick your haul</span>Go for the top 5, 10 or 25, or grab every holder at once.</li><li><span class="big">Copy and go</span>Every wallet lands in one notepad. Copy it or save a file.</li></ul>
+<div class="two" id="body">
+<div class="side">
+<label for="pad">Notepad</label>
+<textarea id="pad" readonly spellcheck="false"></textarea>
+<div class="row"><button id="copy">Copy list</button><button id="txt" hidden>Save .txt</button><button id="csv" hidden>Save .csv</button></div>
+<p id="cm" role="status" class="mut"></p>
+<label class="chk"><input type="checkbox" id="cnt">Add the NFT count after each wallet</label>
+<button id="check" hidden>Check which wallets send</button>
+<label class="chk"><input type="checkbox" id="only">Leave out wallets with no sends found</label>
+<label for="skip">Wallets to leave out, one per line</label>
+<textarea id="skip" rows="3" spellcheck="false"></textarea>
+<p class="hint">Good for team wallets. The next holder moves up for each one. Burn addresses are always left out, and so are contracts among the 50 biggest holders.</p>
+</div>
+<div><ol id="list"></ol><p id="more" class="mut"></p></div>
+</div>
+</div></main>
+<footer class="band"><div class="in hint">Holder data from Blockscout, collection links from OpenSea. Only public wallet addresses are shown. Your collections are saved in this browser.</div></footer>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='holder-puller-3',ROWS=300;
+// name, chain id, explorer, link names
+const CH=[['Ethereum',1,'https://etherscan.io','ethereum'],['Robinhood Chain',4663,'https://robinhoodchain.blockscout.com','robinhood robinhoodchain'],['Base',8453,'https://base.blockscout.com','base'],['Polygon',137,'https://polygon.blockscout.com','polygon matic'],['Arbitrum',42161,'https://arbitrum.blockscout.com','arbitrum'],['Arbitrum Nova',42170,'https://arbitrum-nova.blockscout.com','arbitrumnova'],['Optimism',10,'https://explorer.optimism.io','optimism'],['ApeChain',33139,'https://apechain.blockscout.com','apechain'],['Arc',5042,'https://explorer.arc.io','arc'],['Celo',42220,'https://celo.blockscout.com','celo'],['Flow',747,'https://evm.flow.com','flow'],['Gnosis',100,'https://gnosisscan.io','gnosis'],['Ink',57073,'https://explorer.inkonchain.com','ink'],['MegaETH',4326,'https://megaeth.blockscout.com','megaeth'],['Ronin',2020,'https://explorer.roninchain.com','ronin'],['Scroll',534352,'https://scrollscan.com','scroll'],['Shape',360,'https://shapescan.xyz','shape'],['Soneium',1868,'https://soneium.blockscout.com','soneium'],['Unichain',130,'https://unichain.blockscout.com','unichain'],['World Chain',480,'https://worldchain-mainnet.explorer.alchemy.com','worldchain'],['ZKsync',324,'https://zksync.blockscout.com','zksync']];
+const chain=id=>CH.find(x=>String(x[1])===String(id))||['Chain '+id,id,'https://blockscan.com'];
+const BURN=new Set(['0x0000000000000000000000000000000000000000','0x000000000000000000000000000000000000dead','0x0000000000000000000000000000000000000001']);
+let st={cols:[],cur:'',n:25,cnt:false,only:false};
+try{const o=JSON.parse(localStorage.getItem(KEY)),v=o?null:JSON.parse(localStorage.getItem('holder-puller-2'));
+  if(o&&o.cols)st=o;
+  else if(v&&v.cols){v.cols.forEach(x=>{x.addr=x.c;x.ch='1';x.c='1:'+x.c});v.cur=v.cur?'1:'+v.cur:'';st=v}}catch(e){}
+const data={};
+let busy=false,halt=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const col=()=>st.cols.find(x=>x.c===st.cur)||null;
+const say=t=>{$('msg').textContent=t;$('hits').replaceChildren()};
+const num=n=>n.toLocaleString('en-US'),pl=(n,w)=>num(n)+' '+w+(n===1?'':'s');
+const nice=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const skips=()=>new Set((((col()||{}).skip||'').toLowerCase().match(/0x[0-9a-f]{40}/g)||[]));
+const pool=()=>{const s=skips(),d=data[st.cur];return d?d.h.filter(x=>!s.has(x.a.toLowerCase())):[]};
+const shown=()=>{const p=pool().filter(x=>!(st.only&&x.s==='none'));return st.n?p.slice(0,st.n):p};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const lines=()=>shown().map(x=>st.cnt?x.a+', '+x.n:x.a).join('\n');
+const pick=k=>{st.cur=k;$('skip').value=(col()||{}).skip||'';save();draw()};
+const short=d=>d&&st.n===0&&!d.all;
+
+// each wallet gets its own pixel face, worked out from its address
+const face=a=>{const h=a.slice(2).toLowerCase(),v=i=>parseInt(h[i],16),P=['#ef3e36','#2fa8e0','#ffc21a','#22a06b','#ff8fb1','#6f4bd8','#ff8a2b','#1f1640'],bg=P[v(0)%8],fg=P[(v(0)+1+v(1)%7)%8];let d='';
+  for(let y=0;y<6;y++)for(let x=0;x<3;x++)if(v(4+y*3+x)>7)d+=`M${x+1} ${y+1}h1v1h-1zM${6-x} ${y+1}h1v1h-1z`;
+  const t=document.createElement('template');t.innerHTML=`<svg viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges"><path fill="${bg}" d="M0 0h8v8H0z"/><path fill="${fg}" d="${d}"/></svg>`;return t.content.firstChild};
+const ball=([x,y,r,c])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><path d="M${x-r} ${y}A${r} ${r} 0 0 1 ${x+r} ${y}Z" fill="${c}" transform="rotate(${(x*7+y)%70-35} ${x} ${y})"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#1f1640" stroke-width="3"/><path d="M${x-r*.5} ${y-r*.45}q${r*.2}-${r*.25} ${r*.45}-${r*.27}" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+$('back').innerHTML=[[96,282,25,'#22a06b'],[150,272,26,'#ff8fb1'],[206,284,25,'#2fa8e0'],[262,270,26,'#ff8a2b'],[318,280,26,'#6f4bd8'],[360,268,22,'#ffd02f']].map(ball).join('');
+$('front').innerHTML=[[78,322,26,'#ffd02f'],[128,314,27,'#ef3e36'],[182,322,27,'#6f4bd8'],[238,314,27,'#ffd02f'],[292,322,27,'#22a06b'],[346,314,27,'#ef3e36']].map(ball).join('');
+$('lamps').innerHTML=Array.from({length:9},(_,i)=>`<circle class="lamp" cx="${100+i*30}" cy="54" r="8" fill="#ffd02f"/>`).join('');
+
+function draw(){
+  $('top').classList.toggle('busy',busy);$('top').classList.toggle('won',!busy&&!!(col()&&data[st.cur]));
+  const c=col(),d=c&&data[st.cur],r=shown();$('cw').hidden=!st.cols.length;$('body').hidden=!d;$('how').hidden=!!d;
+  $('cols').replaceChildren(...st.cols.map(x=>{const b=el('button','',x.name+' · '+chain(x.ch)[0]);b.setAttribute('aria-pressed',x.c===st.cur);b.disabled=busy;b.onclick=()=>{say('');pick(x.c)};return b}),
+    ...(c?[Object.assign(el('button','','Remove '+c.name),{disabled:busy,onclick(){st.cols=st.cols.filter(x=>x!==c);say('');pick(st.cols[0]?st.cols[0].c:'')}})]:[]));
+  $('sizes').replaceChildren(...[5,10,25,0].map(n=>{const b=el('button','',n?'Top '+n:'All');b.setAttribute('aria-pressed',n===st.n);b.disabled=busy;b.onclick=()=>{st.n=n;save();say(short(data[st.cur])?'Press Pull live list to get every holder.':'');draw()};return b}));
+  $('pull').disabled=busy||!c;$('pull').textContent=busy?'Working…':'Pull live list';$('stop').hidden=!busy;
+  $('ttl').textContent=d?(st.n?`Top ${r.length} ${c.name} holders`:short(d)?`First ${num(r.length)} ${c.name} holders`:`All ${num(r.length)} ${c.name} holders`):c?`${c.name} is ready to pull`:'Add a collection to start';
+  const ok=r.filter(x=>x.s==='ok').length,tried=r.some(x=>x.s);
+  $('meta').textContent=d?`${chain(c.ch)[0]}, pulled ${d.when}. `+(short(d)?'This is not the full list yet. ':'')+(tried?`${num(ok)} of ${num(r.length)} confirmed sending transactions.`:'Sending not checked yet.')+(d.skipped?` ${pl(d.skipped,'burn or contract address').replace(/addresss$/,'addresses')} left out.`:''):c?'Choose a size and press Pull live list.':'Three quick moves and you have your holder list.';
+  const max=Math.max(1,...r.slice(0,ROWS).map(x=>x.n)),ex=c?chain(c.ch)[2]:'';
+  $('list').replaceChildren(...r.slice(0,ROWS).map((x,i)=>{
+    const li=el('li'),m=el('div'),ad=el('div','ad'),a=el('a','',x.a.slice(0,8)+'…'+x.a.slice(-6)),bar=el('div','bar'),f=el('i'),ct=el('div','ct'),rm=el('button','','Leave out');
+    a.href=ex+'/address/'+x.a;a.target='_blank';a.rel='noopener';f.style.width=x.n/max*100+'%';bar.append(f);
+    ad.append(a,el('span','st'+(x.s==='none'||x.s==='?'?' warn':''),x.s==='ok'?'Last seen sending '+nice(x.d):x.s==='none'?'No sends found, tap to check':x.s==='?'?'Not confirmed, tap to check':'Not checked'));
+    m.append(ad,bar);rm.setAttribute('aria-label','Leave out '+x.a);rm.disabled=busy;
+    rm.onclick=()=>{c.skip=((c.skip||'').trim()+'\n'+x.a).trim();pick(c.c)};
+    ct.append(el('strong','',num(x.n)),rm);const av=el('div','av');av.append(face(x.a),el('b','',i+1));li.append(av,m,ct);return li}));
+  $('more').textContent=r.length>ROWS?`Showing the first ${ROWS} here. All ${num(r.length)} are in the notepad and saved files.`:'';
+  $('pad').value=lines();$('copy').disabled=$('txt').disabled=$('csv').disabled=!r.length;$('copy').textContent='Copy '+pl(r.length,'wallet');
+  const un=r.filter(x=>!x.s||x.s==='?').length;$('check').hidden=!un;$('check').disabled=busy;$('check').textContent=`Check if ${un===1?'1 wallet sends':num(un)+' wallets send'}`;
+}
+
+const why=e=>({stop:'Stopped.',spent:'Today’s lookups are used up. They reset at midnight UTC, so try again after that.',visitor:'You’ve used your share of today’s lookups. Try again after midnight UTC.',slow:'That’s a lot of lookups at once. Wait a minute, then try again.',busy:'It’s busy right now. Try again in a moment.',key:'This site’s data key isn’t working. Let the site owner know.',not_found:'Nothing was found there. Check the link and chain, then try again.',offline:'Couldn’t reach the site. Check your connection and try again.'})[e&&e.code]||'The blockchain data service didn’t answer properly. Try again in a minute.';
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function get(url,opt){
+  for(let i=0;;i++){
+    if(halt)throw{code:'stop'};
+    let r,j;try{r=await fetch(url,opt);j=await r.json()}catch(e){throw{code:'offline'}}
+    if(r.ok)return j;
+    if((j.error==='busy'||j.error==='slow')&&i<5){say(j.error==='slow'?'Pausing for a moment to stay within the limit…':'Waiting for a turn…');for(let k=0;k<(j.error==='slow'?15:3)&&!halt;k++)await wait(1000);continue}
+    throw{code:j.error};
+  }
+}
+async function api(ch,path,q,cursor){
+  const r=await get('/api/lookup',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ch:String(ch),path,q,cursor})});
+  return{data:r.data,pagination:r.cursor?{next_call:{params:{cursor:r.cursor}}}:null};
+}
+async function work(f){if(busy)return;busy=true;halt=false;draw();try{await f()}catch(e){say(why(e))}busy=false;draw()}
+const soft=e=>['upstream','not_found','bad_request'].includes(e.code)||!e.code;
+
+async function pull(){
+  const c=col(),path='/api/v2/tokens/'+c.addr+'/holders',m=new Map(),bad=new Set();
+  say('Getting the holders…');
+  let many=c.type==='ERC-1155',all=false,err=null;
+  // a 1155 collection lists a wallet once per token, so its counts are added up
+  const put=(a,v)=>{const k=a.toLowerCase(),o=m.get(k);if(BURN.has(k)){bad.add(k);return}if(bad.has(k))return;if(!o)m.set(k,{a,n:v,d:'',s:''});else o.n=many?o.n+v:Math.max(o.n,v)};
+  const flag=x=>{const h=x.address.hash;if(x.is_burn_address||(x.address.is_contract&&x.address.proxy_type!=='eip7702'))bad.add(h.toLowerCase());else put(h,Number(x.value))};
+  const store=()=>{data[c.c]={h:[...m.values()].filter(x=>!bad.has(x.a.toLowerCase())).sort((x,y)=>y.n-x.n),all,skipped:bad.size,when:new Date().toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})};draw()};
+  const p1=await api(c.ch,path),it=p1.data.items||[];
+  if(it.some(x=>x.token_id!=null))many=true;
+  it.forEach(flag);let cur=p1.pagination&&p1.pagination.next_call&&p1.pagination.next_call.params.cursor;all=!cur;store();
+  if(cur&&(st.n===0||many||pool().length<st.n)){
+    let done=false;
+    for(const size of[1000,500]){
+      const before=new Map([...m].map(([k,v])=>[k,{...v}]));
+      try{
+        if(many)m.clear();
+        for(let pg=1;pg<=200;pg++){
+          const p=await api(c.ch,'/api',{module:'token',action:'getTokenHolders',contractaddress:c.addr,page:String(pg),offset:String(size)});
+          const l=p.data&&p.data.result;if(!Array.isArray(l)||(pg===1&&!l.length))throw{message:'no full list'};
+          l.forEach(x=>put(x.address,Number(x.value)));
+          say(`Getting every holder… ${num(m.size)} so far`);
+          if(l.length<size){all=done=true;break}
+        }
+        if(!done)err={message:'the list is very long, so it stopped at '+num(m.size)+' holders'};
+        done=true;break;
+      }catch(e){if(!soft(e)){err=e;done=true;if(many&&!m.size)before.forEach((v,k)=>m.set(k,v));break}m.clear();before.forEach((v,k)=>m.set(k,v))}
+    }
+    if(!done)try{while(cur){const p=await api(c.ch,path,null,cur);(p.data.items||[]).forEach(flag);cur=p.pagination&&p.pagination.next_call&&p.pagination.next_call.params.cursor;say(`Getting every holder… ${num(m.size)} so far`)}all=true}catch(e){err=e}
+    store();
+  }
+  if(!data[c.c].h.length){say('No holders found for this collection.');return}
+  if(err){say(`Got ${pl(data[c.c].h.length,'holder')}, but not the full list.`+(many?' Ranks and counts may change once it’s complete. ':' ')+why(err));return}
+  if(st.n)await check();
+  else say(`Done. That’s every holder, ${pl(shown().length,'wallet')} in all. Copy or save them, or check which ones send.`);
+}
+async function check(){
+  const c=col(),ch=c.ch;let todo=(st.n?pool().slice(0,st.n+5):pool()).filter(x=>!x.s||x.s==='?'),err=null;const total=todo.length;let seen=0;
+  while(todo.length&&!err){
+    if(st.n&&!shown().some(x=>!x.s||x.s==='?'))break;
+    let wait=todo.splice(0,30),types='COIN_TRANSFER,CONTRACT_INTERACTION';
+    for(let i=0;i<4&&wait.length;i++){
+      if(st.n&&!shown().some(x=>!x.s||x.s==='?'))break;
+      say(`Checking that wallets send transactions… ${num(seen)} of ${num(total)} confirmed`);
+      let it;
+      try{it=(await api(ch,'/api/v2/advanced-filters',{transaction_types:types,from_address_hashes_to_include:wait.map(x=>x.a).join(',')})).data.items||[]}
+      catch(e){if(soft(e)&&types.includes(',')){types='COIN_TRANSFER';continue}err=e;break}
+      const last={};
+      for(const t of it)if(t.internal_transaction_index==null&&t.from){const k=t.from.hash.toLowerCase(),d=t.timestamp.slice(0,10);if(!last[k]||d>last[k])last[k]=d}
+      for(const x of wait){const d=last[x.a.toLowerCase()];if(d){x.s='ok';x.d=d;seen++}}
+      wait=wait.filter(x=>x.s!=='ok');
+      if(it.length<50){if(types.includes(','))wait.forEach(x=>x.s='none');break}
+    }
+    if(!err)wait.forEach(x=>{if(!x.s)x.s='?'});
+    draw();
+  }
+  const open=shown().filter(x=>x.s!=='ok').length;
+  say(err?`Holders are up to date, but ${pl(open,'wallet')} still need checking. `+why(err):open?`Done. ${pl(open,'wallet')} couldn’t be confirmed as sending on ${chain(ch)[0]}. Tap an address to look it up.`:`Done. Every wallet on the list sends transactions on ${chain(ch)[0]}.`);
+}
+$('pull').onclick=()=>work(pull);$('check').onclick=()=>work(check);$('stop').onclick=()=>{halt=true;say('Stopping…')};
+$('chain').append(new Option('Read it from the link',''),...CH.map(x=>new Option(x[0],x[1])),new Option('Other chain ID','other'));
+$('chain').onchange=()=>{$('cid').hidden=$('chain').value!=='other'};
+async function add(ch,addr){
+  const k=ch+':'+addr,had=st.cols.find(x=>x.c===k);
+  if(had){$('link').value='';pick(k);say(had.name+' is already here.');return}
+  say('Looking up that collection…');
+  const t=(await api(ch,'/api/v2/tokens/'+addr)).data;
+  if(!/^ERC-(721|1155|404)$/.test(t.type||'')){say(`That isn’t an NFT collection on ${chain(ch)[0]}. Check the link and chain, then try again.`);return}
+  keep(ch,addr,t);
+}
+function keep(ch,addr,t){
+  const k=ch+':'+addr;if(!st.cols.some(x=>x.c===k))st.cols.push({c:k,addr,ch,type:t.type,name:String(t.name||t.symbol||'Unnamed').slice(0,40),skip:''});
+  $('link').value='';pick(k);
+  say(`Added ${col().name} on ${chain(ch)[0]}, ${pl(Number(t.holders_count||0),'holder')}. Check that’s the right one, then press Pull live list.`);
+}
+const chainOf=x=>{const k=String(x).toLowerCase().replace(/[_-]/g,'');return CH.find(c=>c[3].split(' ').includes(k))};
+async function open(slug){
+  say('Opening that collection…');let o;
+  try{o=await get('/api/collection?slug='+encodeURIComponent(slug))}
+  catch(e){if(e.code==='stop'||e.code==='offline')throw e;if(e.code==='not_found'){say('OpenSea doesn’t have a collection at that link. Check it and try again.');return}return find(slug)}
+  const ok=o.contracts.filter(c=>/^0x[0-9a-f]{40}$/i.test(c.address)&&chainOf(c.chain)),no=o.contracts.filter(c=>!ok.includes(c));
+  if(!ok.length){say(no.length?`${o.name} is on ${no[0].chain}, which this site can’t read yet.`:`OpenSea lists no contract for ${o.name}.`);return}
+  if(ok.length===1)return add(String(chainOf(ok[0].chain)[1]),ok[0].address.toLowerCase());
+  say(`${o.name} uses ${ok.length} contracts. Add one to start, and come back for the others.`);
+  $('hits').replaceChildren(...ok.slice(0,12).map(c=>{const b=el('button','',chainOf(c.chain)[0]);b.type='button';b.append(el('span','',c.address));b.onclick=()=>work(()=>add(String(chainOf(c.chain)[1]),c.address.toLowerCase()));return b}));
+}
+async function find(slug){
+  const q=slug.replace(/-\d{4,}$/,'').replace(/[-_]+/g,' ').trim(),flat=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  let c=$('chain').value;if(c==='other')c=$('cid').value.trim();
+  const chs=/^\d+$/.test(c)?[c]:['1','4663','8453'],got=[];let err=null;
+  for(const ch of chs){say(`Looking for “${q}” on ${chain(ch)[0]}…`);
+    try{for(const t of (await api(ch,'/api/v2/tokens/',{q,type:'ERC-721,ERC-1155,ERC-404'})).data.items||[])if(/^0x[0-9a-f]{40}$/i.test(t.address_hash||''))got.push({ch,t})}
+    catch(e){err=e;if(!soft(e))break}}
+  const on=chs.map(x=>chain(x)[0]).join(', ').replace(/, ([^,]*)$/,' or $1'),how=' Open any one NFT in the collection on OpenSea, copy that page’s link and paste it here.';
+  got.sort((a,b)=>(flat(b.t.name)===flat(q))-(flat(a.t.name)===flat(q))||b.t.holders_count-a.t.holders_count);
+  if(!got.length){say(err?why(err)+(soft(err)?how:''):`Nothing named “${q}” turned up on ${on}.`+how);return}
+  say('Which one is it? Copycats are common, so match the contract address with the one on OpenSea. If it isn’t here, paste a link to one NFT instead.');
+  $('hits').replaceChildren(...got.slice(0,8).map(({ch,t})=>{const b=el('button','',String(t.name||'Unnamed').slice(0,60));b.append(el('span','',`${chain(ch)[0]}, ${pl(Number(t.holders_count||0),'holder')}, ${t.address_hash}`));b.onclick=()=>{if(!busy)keep(ch,t.address_hash.toLowerCase(),t)};return b}));
+}
+$('addf').onsubmit=e=>{e.preventDefault();
+  const v=$('link').value.trim(),m=/0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/.exec(v),l=/opensea\.io\/(?:[a-z]{2}(?:-[A-Za-z]{2})?\/)?(?:item|assets)\/([a-z][a-z_0-9-]*)\//i.exec(v);
+  const cl=/opensea\.io\/(?:[a-z]{2}(?:-[A-Za-z]{2})?\/)?collection\/([a-z0-9_-]+)/i.exec(v);
+  if(!m&&cl){work(()=>open(cl[1].toLowerCase()));return}
+  if(!m){say('Paste an OpenSea link or a contract address that starts with 0x.');return}
+  const slug=l?l[1].toLowerCase().replace(/[_-]/g,''):'',hit=slug&&CH.find(x=>x[3].split(' ').includes(slug));
+  let ch=hit?String(hit[1]):$('chain').value;if(ch==='other')ch=$('cid').value.trim();
+  if(!/^\d{1,12}$/.test(ch)){say(slug?`This page doesn’t recognize the chain “${l[1]}”. Choose it under Chain, or enter its chain ID, then press Add.`:'Choose which chain that contract is on, then press Add.');return}
+  work(()=>add(ch,m[0].toLowerCase()));
+};
+$('skip').oninput=()=>{if(col()){col().skip=$('skip').value;save();draw()}};
+$('cnt').onchange=()=>{st.cnt=$('cnt').checked;save();draw()};
+$('only').onchange=()=>{st.only=$('only').checked;save();draw()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('pad').value);$('cm').textContent='Copied.'}catch(e){$('pad').focus();$('pad').select();$('cm').textContent='Your browser blocked copying. The list is selected, so press and hold to copy it.'}};
+const file=async(x,t)=>{try{const a=el('a');a.href=URL.createObjectURL(new Blob([t],{type:x==='.csv'?'text/csv':'text/plain'}));a.download=(col().name.replace(/[^\w-]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase()||'collection')+(st.n?'-top-'+shown().length:short(data[st.cur])?'-partial-holders':'-all-holders')+x;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('cm').textContent='Saved.'}catch(e){$('cm').textContent='Not saved. You can still copy the list.'}};
+$('txt').onclick=()=>file('.txt',lines()+'\n');
+$('csv').onclick=()=>file('.csv','rank,wallet,nfts,sends_transactions,last_seen_sending\n'+shown().map((x,i)=>[i+1,x.a,x.n,x.s==='ok'?'yes':x.s==='none'?'none found':x.s==='?'?'not confirmed':'not checked',x.d].join(',')).join('\n')+'\n');
+$('skip').value=(col()||{}).skip||'';$('cnt').checked=st.cnt;$('only').checked=st.only;draw();
+$('txt').hidden=$('csv').hidden=false;
+}
+</script>
+</body></html>

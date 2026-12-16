@@ -1,0 +1,123 @@
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+
+const { BLOCKSCOUT_API_KEY: KEY, PORT = 3000 } = process.env;
+const BS = process.env.BLOCKSCOUT_BASE || 'https://api.blockscout.com';
+const OS = process.env.OPENSEA_BASE || 'https://api.opensea.io';
+const DAILY = +process.env.DAILY_LIMIT || 4500, VISITOR = +process.env.VISITOR_LIMIT || 600, PER_MIN = 90;
+const page = await readFile(new URL('./public/index.html', import.meta.url));
+
+const fail = (status, code) => Object.assign(new Error(code), { status, code });
+const A = '0x[0-9a-f]{40}';
+// Only these lookups can be made with the key, and only with these fields.
+const ALLOWED = [
+  [new RegExp(`^/api/v2/tokens/${A}$`), {}],
+  [new RegExp(`^/api/v2/tokens/${A}/holders$`), {}],
+  [/^\/api\/v2\/tokens\/$/, { q: /^[\w .'-]{1,80}$/, type: /^[A-Z0-9,-]{1,40}$/ }],
+  [/^\/api$/, { module: /^token$/, action: /^getTokenHolders$/, contractaddress: new RegExp(`^${A}$`), page: /^\d{1,3}$/, offset: /^(500|1000)$/ }],
+  [/^\/api\/v2\/advanced-filters$/, { transaction_types: /^[A-Z_,]{1,60}$/, from_address_hashes_to_include: new RegExp(`^${A}(,${A}){0,29}$`, 'i') }],
+];
+
+// ---- limits (reset at midnight UTC, like the Blockscout allowance)
+let day = '', total = 0, visitors = new Map();
+function spend(ip) {
+  const now = Date.now(), d = new Date(now).toISOString().slice(0, 10);
+  if (d !== day) { day = d; total = 0; visitors = new Map(); }
+  const v = visitors.get(ip) || { n: 0, t: now, m: 0 };
+  if (now - v.t > 60000) { v.t = now; v.m = 0; }
+  if (total >= DAILY) throw fail(429, 'spent');
+  if (v.n >= VISITOR) throw fail(429, 'visitor');
+  if (v.m >= PER_MIN) throw fail(429, 'slow');
+  v.n++; v.m++; total++; visitors.set(ip, v);
+}
+// Blockscout's free plan allows 5 requests a second, so starts are spaced out.
+let next = 0;
+const turn = () => { const now = Date.now(), at = Math.max(now, next); if (at - now > 20000) throw fail(503, 'busy'); next = at + 230; return new Promise(r => setTimeout(r, at - now)); };
+
+const cache = new Map();
+async function cached(key, ms, make) {
+  const hit = cache.get(key);
+  if (hit && hit.until > Date.now()) return hit.value;
+  const value = await make();
+  if (cache.size >= 150) cache.delete(cache.keys().next().value);
+  cache.set(key, { value, until: Date.now() + ms });
+  return value;
+}
+
+async function blockscout(body, ip) {
+  const ch = String(body.ch || ''), path = String(body.path || '').replace(/0x[0-9a-fA-F]{40}/, x => x.toLowerCase());
+  const rule = ALLOWED.find(([re]) => re.test(path));
+  if (!/^\d{1,12}$/.test(ch) || !rule) throw fail(400, 'bad_request');
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(body.q || {})) {
+    if (!Object.hasOwn(rule[1], k) || !rule[1][k].test(String(v))) throw fail(400, 'bad_request');
+    q.set(k, String(v));
+  }
+  if (body.cursor) {
+    let c; try { c = JSON.parse(Buffer.from(String(body.cursor).slice(0, 2000), 'base64url').toString()); } catch { throw fail(400, 'bad_request'); }
+    for (const [k, v] of Object.entries(c || {})) if (/^(value|address_hash|token_id|items_count)$/.test(k) && v != null) q.set(k, String(v).slice(0, 90));
+  }
+  const url = `${BS}/${ch}${path}?${q}`;
+  return cached(url, 120000, async () => {
+    spend(ip); await turn();
+    const r = await fetch(url, { headers: { authorization: `Bearer ${KEY}`, accept: 'application/json' }, signal: AbortSignal.timeout(45000) });
+    if (r.status === 402) throw fail(429, 'spent');
+    if (r.status === 429) throw fail(503, 'busy');
+    if (r.status === 401 || r.status === 403) { console.error('Blockscout refused the key, status', r.status); throw fail(502, 'key'); }
+    if (r.status === 404 || r.status === 422) throw fail(404, 'not_found');
+    if (!r.ok) { console.error('Blockscout status', r.status, 'chain', ch); throw fail(502, 'upstream'); }
+    const data = await r.json(), np = data.next_page_params;
+    return { data, cursor: np ? Buffer.from(JSON.stringify(np)).toString('base64url') : null };
+  });
+}
+
+// ---- OpenSea: turns a collection link into its exact contracts
+let os = process.env.OPENSEA_API_KEY ? { key: process.env.OPENSEA_API_KEY, until: Infinity } : null, making = null;
+function openseaKey() {
+  if (os && os.until > Date.now() + 3600000) return os.key;
+  return making ||= (async () => {
+    const r = await fetch(`${OS}/api/v2/auth/keys`, { method: 'POST', signal: AbortSignal.timeout(15000) });
+    if (!r.ok) { console.error('OpenSea key status', r.status); throw fail(502, 'opensea'); }
+    const j = await r.json(), end = Date.parse(j.expires_at);
+    if (!j.api_key) throw fail(502, 'opensea');
+    os = { key: j.api_key, until: end || Date.now() + 6 * 864e5 };
+    return os.key;
+  })().finally(() => { making = null; });
+}
+let osMin = 0, osN = 0;
+async function collection(slug) {
+  if (!/^[a-z0-9][a-z0-9_-]{0,120}$/.test(slug)) throw fail(400, 'bad_request');
+  return cached('os:' + slug, 3600000, async () => {
+    if (Date.now() - osMin > 60000) { osMin = Date.now(); osN = 0; }
+    if (++osN > 40) throw fail(503, 'busy');
+    const r = await fetch(`${OS}/api/v2/collections/${slug}`, { headers: { 'x-api-key': await openseaKey(), accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+    if (r.status === 404 || r.status === 400) throw fail(404, 'not_found');
+    if (r.status === 401 && !process.env.OPENSEA_API_KEY) os = null;
+    if (!r.ok) { console.error('OpenSea status', r.status); throw fail(502, 'opensea'); }
+    const j = await r.json();
+    return { name: String(j.name || slug), contracts: (j.contracts || []).map(c => ({ address: String(c.address), chain: String(c.chain) })) };
+  });
+}
+
+const read = req => new Promise((ok, no) => { let s = ''; req.on('data', c => { s += c; if (s.length > 8000) { no(fail(413, 'bad_request')); req.destroy(); } }); req.on('end', () => { try { ok(JSON.parse(s)); } catch { no(fail(400, 'bad_request')); } }); req.on('error', no); });
+const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'strict-transport-security': 'max-age=31536000' };
+const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
+http.createServer(async (req, res) => {
+  const json = (s, o) => { res.writeHead(s, { ...SAFE, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
+  try {
+    const u = new URL(req.url, 'http://x');
+    if (u.pathname === '/healthz') return json(200, { ok: true });
+    if (u.pathname === '/' && (req.method === 'GET' || req.method === 'HEAD')) { res.writeHead(200, { ...SAFE, 'content-security-policy': CSP, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(req.method === 'HEAD' ? undefined : page); }
+    if (u.pathname === '/api/lookup' && req.method === 'POST') {
+      if (!KEY) throw fail(503, 'key');
+      const ip = req.headers['cf-connecting-ip'] || String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress;
+      return json(200, await blockscout(await read(req), ip));
+    }
+    if (u.pathname === '/api/collection' && req.method === 'GET') return json(200, await collection((u.searchParams.get('slug') || '').toLowerCase()));
+    throw fail(404, 'not_found');
+  } catch (e) {
+    if (!e.code || !e.status) console.error('Error:', e.name, e.cause?.code || '');
+    if (!res.headersSent) json(e.status || 502, { error: e.status ? e.code : 'upstream' });
+  }
+}).listen(PORT, '0.0.0.0', () => console.log(`Listening on ${PORT}, key ${KEY ? 'set' : 'missing'}`));
