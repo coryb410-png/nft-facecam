@@ -72,12 +72,13 @@ async function blockscout(body, ip) {
 }
 
 // ---- OpenSea: turns a collection link into its exact contracts
-let os = process.env.OPENSEA_API_KEY ? { key: process.env.OPENSEA_API_KEY, until: Infinity } : null, making = null;
+let os = process.env.OPENSEA_API_KEY ? { key: process.env.OPENSEA_API_KEY, until: Infinity } : null, making = null, rest = 0;
 function openseaKey() {
   if (os && os.until > Date.now() + 3600000) return os.key;
+  if (Date.now() < rest) throw fail(502, 'opensea');
   return making ||= (async () => {
     const r = await fetch(`${OS}/api/v2/auth/keys`, { method: 'POST', signal: AbortSignal.timeout(15000) });
-    if (!r.ok) { console.error('OpenSea key status', r.status); throw fail(502, 'opensea'); }
+    if (!r.ok) { rest = Date.now() + Math.max(600, +r.headers.get('retry-after') || 0) * 1000; console.error('OpenSea key status', r.status); throw fail(502, 'opensea'); }
     const j = await r.json(), end = Date.parse(j.expires_at);
     if (!j.api_key) throw fail(502, 'opensea');
     os = { key: j.api_key, until: end || Date.now() + 6 * 864e5 };
@@ -99,6 +100,21 @@ async function collection(slug) {
   });
 }
 
+// ---- one small run of every lookup, at most once an hour, to show whether the data source works
+const check = () => cached('check', 3600000, async () => {
+  const out = {}, t = '/api/v2/tokens/0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d';
+  const run = async (name, body, show) => { try { out[name] = show((await blockscout(body, 'check')).data); } catch (e) { out[name] = 'error: ' + (e.status ? e.code : 'upstream'); } };
+  let top = [], hood;
+  await run('token', { ch: '1', path: t }, d => `${d.name}, ${d.type}`);
+  await run('holders', { ch: '1', path: t + '/holders' }, d => { top = d.items.slice(0, 5).map(x => x.address.hash); return `${d.items.length} rows`; });
+  await run('all_holders', { ch: '1', path: '/api', q: { module: 'token', action: 'getTokenHolders', contractaddress: t.slice(-42), page: '1', offset: '1000' } }, d => `${d.result.length} rows`);
+  if (top.length) await run('sends', { ch: '1', path: '/api/v2/advanced-filters', q: { transaction_types: 'COIN_TRANSFER,CONTRACT_INTERACTION', from_address_hashes_to_include: top.join(',') } }, d => `${d.items.length} rows, latest ${d.items[0]?.timestamp}`);
+  await run('robinhood', { ch: '4663', path: '/api/v2/tokens/', q: { type: 'ERC-721' } }, d => { hood = d.items[0]?.address_hash; return `${d.items.length} collections`; });
+  if (hood) await run('robinhood_holders', { ch: '4663', path: `/api/v2/tokens/${hood}/holders` }, d => `${d.items.length} rows`);
+  out.opensea = await collection('boredapeyachtclub').then(c => `${c.contracts.length} contract on ${c.contracts[0]?.chain}`, e => 'error: ' + (e.code || 'upstream'));
+  return out;
+});
+
 const read = req => new Promise((ok, no) => { let s = ''; req.on('data', c => { s += c; if (s.length > 8000) { no(fail(413, 'bad_request')); req.destroy(); } }); req.on('end', () => { try { ok(JSON.parse(s)); } catch { no(fail(400, 'bad_request')); } }); req.on('error', no); });
 const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'strict-transport-security': 'max-age=31536000' };
 const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
@@ -115,6 +131,7 @@ http.createServer(async (req, res) => {
       return json(200, await blockscout(await read(req), ip));
     }
     if (u.pathname === '/api/collection' && req.method === 'GET') return json(200, await collection((u.searchParams.get('slug') || '').toLowerCase()));
+    if (u.pathname === '/api/check' && req.method === 'GET') { if (!KEY) throw fail(503, 'key'); return json(200, await check()); }
     throw fail(404, 'not_found');
   } catch (e) {
     if (!e.code || !e.status) console.error('Error:', e.name, e.cause?.code || '');
