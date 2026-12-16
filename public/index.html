@@ -152,7 +152,7 @@ function draw(){
   const un=r.filter(x=>!x.s||x.s==='?').length;$('check').hidden=!un;$('check').disabled=busy;$('check').textContent=`Check if ${un===1?'1 wallet sends':num(un)+' wallets send'}`;
 }
 
-const why=e=>({stop:'Stopped.',spent:'Today’s lookups are used up. They reset at midnight UTC, so try again after that.',visitor:'You’ve used your share of today’s lookups. Try again after midnight UTC.',slow:'That’s a lot of lookups at once. Wait a minute, then try again.',busy:'It’s busy right now. Try again in a moment.',key:'This site’s data key isn’t working. Let the site owner know.',not_found:'Nothing was found there. Check the link and chain, then try again.',offline:'Couldn’t reach the site. Check your connection and try again.'})[e&&e.code]||'The blockchain data service didn’t answer properly. Try again in a minute.';
+const why=e=>({stop:'Stopped.',spent:'Today’s lookups are used up. They reset at midnight UTC, so try again after that.',plan:'This site’s free data plan doesn’t include that chain. Base, Polygon and ZKsync need a paid plan.',visitor:'You’ve used your share of today’s lookups. Try again after midnight UTC.',slow:'That’s a lot of lookups at once. Wait a minute, then try again.',busy:'It’s busy right now. Try again in a moment.',key:'This site’s data key isn’t working. Let the site owner know.',not_found:'Nothing was found there. Check the link and chain, then try again.',offline:'Couldn’t reach the site. Check your connection and try again.'})[e&&e.code]||'The blockchain data service didn’t answer properly. Try again in a minute.';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function get(url,opt){
   for(let i=0;;i++){
@@ -230,7 +230,7 @@ async function check(){
   say(err?`Holders are up to date, but ${pl(open,'wallet')} still need checking. `+why(err):open?`Done. ${pl(open,'wallet')} couldn’t be confirmed as sending on ${chain(ch)[0]}. Tap an address to look it up.`:`Done. Every wallet on the list sends transactions on ${chain(ch)[0]}.`);
 }
 $('pull').onclick=()=>work(pull);$('check').onclick=()=>work(check);$('stop').onclick=()=>{halt=true;say('Stopping…')};
-$('chain').append(new Option('Read it from the link',''),...CH.map(x=>new Option(x[0],x[1])),new Option('Other chain ID','other'));
+$('chain').append(new Option('Read it from the link',''),...CH.map(x=>new Option(x[0]+([8453,137,324].includes(x[1])?' (paid data plan)':''),x[1])),new Option('Other chain ID','other'));
 $('chain').onchange=()=>{$('cid').hidden=$('chain').value!=='other'};
 async function add(ch,addr){
   const k=ch+':'+addr,had=st.cols.find(x=>x.c===k);
@@ -257,17 +257,13 @@ async function open(slug){
   $('hits').replaceChildren(...ok.slice(0,12).map(c=>{const b=el('button','',chainOf(c.chain)[0]);b.type='button';b.append(el('span','',c.address));b.onclick=()=>work(()=>add(String(chainOf(c.chain)[1]),c.address.toLowerCase()));return b}));
 }
 async function find(slug){
-  const q=slug.replace(/-\d{4,}$/,'').replace(/[-_]+/g,' ').trim(),flat=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  let c=$('chain').value;if(c==='other')c=$('cid').value.trim();
-  const chs=/^\d+$/.test(c)?[c]:['1','4663','8453'],got=[];let err=null;
-  for(const ch of chs){say(`Looking for “${q}” on ${chain(ch)[0]}…`);
-    try{for(const t of (await api(ch,'/api/v2/tokens/',{q,type:'ERC-721,ERC-1155,ERC-404'})).data.items||[])if(/^0x[0-9a-f]{40}$/i.test(t.address_hash||''))got.push({ch,t})}
-    catch(e){err=e;if(!soft(e))break}}
-  const on=chs.map(x=>chain(x)[0]).join(', ').replace(/, ([^,]*)$/,' or $1'),how=' Open any one NFT in the collection on OpenSea, copy that page’s link and paste it here.';
-  got.sort((a,b)=>(flat(b.t.name)===flat(q))-(flat(a.t.name)===flat(q))||b.t.holders_count-a.t.holders_count);
-  if(!got.length){say(err?why(err)+(soft(err)?how:''):`Nothing named “${q}” turned up on ${on}.`+how);return}
+  let c=$('chain').value;if(c==='other')c=$('cid').value.trim();if(!/^\d+$/.test(c))c='';
+  const q=slug.replace(/[-_]+/g,' ').trim();say(`Searching ${c?chain(c)[0]:'eight chains'} for “${q}”…`);
+  const how=' Open any one NFT in the collection on OpenSea, copy that page’s link and paste it here.';
+  let got;try{got=(await get(`/api/find?slug=${encodeURIComponent(slug)}&chain=${c}`)).items}catch(e){if(e.code==='stop'||e.code==='offline')throw e;say(why(e)+(e.code==='plan'?'':how));return}
+  if(!got.length){say(`Nothing named “${q}” turned up${c?' on '+chain(c)[0]:''}.`+how);return}
   say('Which one is it? Copycats are common, so match the contract address with the one on OpenSea. If it isn’t here, paste a link to one NFT instead.');
-  $('hits').replaceChildren(...got.slice(0,8).map(({ch,t})=>{const b=el('button','',String(t.name||'Unnamed').slice(0,60));b.append(el('span','',`${chain(ch)[0]}, ${pl(Number(t.holders_count||0),'holder')}, ${t.address_hash}`));b.onclick=()=>{if(!busy)keep(ch,t.address_hash.toLowerCase(),t)};return b}));
+  $('hits').replaceChildren(...got.map(t=>{const b=el('button','',String(t.name||'Unnamed').slice(0,60));b.type='button';b.append(el('span','',`${chain(t.ch)[0]}, ${pl(t.holders_count,'holder')}, ${t.address_hash}`));b.onclick=()=>{if(!busy)keep(t.ch,t.address_hash.toLowerCase(),t)};return b}));
 }
 $('addf').onsubmit=e=>{e.preventDefault();
   const v=$('link').value.trim(),m=/0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/.exec(v),l=/opensea\.io\/(?:[a-z]{2}(?:-[A-Za-z]{2})?\/)?(?:item|assets)\/([a-z][a-z_0-9-]*)\//i.exec(v);
