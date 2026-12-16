@@ -31,7 +31,7 @@ function spend(ip) {
   v.n++; v.m++; total++; visitors.set(ip, v);
 }
 // Blockscout's free plan allows 5 requests a second, so starts are spaced out.
-let next = 0;
+let next = 0, credits = null;
 const turn = () => { const now = Date.now(), at = Math.max(now, next); if (at - now > 20000) throw fail(503, 'busy'); next = at + 230; return new Promise(r => setTimeout(r, at - now)); };
 
 const cache = new Map();
@@ -61,7 +61,8 @@ async function blockscout(body, ip) {
   return cached(url, 120000, async () => {
     spend(ip); await turn();
     const r = await fetch(url, { headers: { authorization: `Bearer ${KEY}`, accept: 'application/json' }, signal: AbortSignal.timeout(45000) });
-    if (r.status === 402) throw fail(429, 'spent');
+    const left = r.headers.get('x-credits-remaining'); if (left != null) credits = left;
+    if (r.status === 402) { console.error('Blockscout 402 on', path.replace(/0x[0-9a-f]{40}/g, '0x…'), 'chain', ch, 'credits left', left, (await r.text()).split(KEY).join('[key]').slice(0, 300)); throw fail(429, 'spent'); }
     if (r.status === 429) throw fail(503, 'busy');
     if (r.status === 401 || r.status === 403) { console.error('Blockscout refused the key, status', r.status); throw fail(502, 'key'); }
     if (r.status === 404 || r.status === 422) throw fail(404, 'not_found');
@@ -100,8 +101,8 @@ async function collection(slug) {
   });
 }
 
-// ---- one small run of every lookup, at most once an hour, to show whether the data source works
-const check = () => cached('check', 3600000, async () => {
+// ---- one small run of every lookup, at most every 10 minutes, to show whether the data source works
+const check = () => cached('check', 600000, async () => {
   const out = {}, t = '/api/v2/tokens/0xbc4ca0eda7647a8ab7c2061c2e118a18a936f13d';
   const run = async (name, body, show) => { try { out[name] = show((await blockscout(body, 'check')).data); } catch (e) { out[name] = 'error: ' + (e.status ? e.code : 'upstream'); } };
   let top = [], hood;
@@ -111,6 +112,8 @@ const check = () => cached('check', 3600000, async () => {
   if (top.length) await run('sends', { ch: '1', path: '/api/v2/advanced-filters', q: { transaction_types: 'COIN_TRANSFER,CONTRACT_INTERACTION', from_address_hashes_to_include: top.join(',') } }, d => `${d.items.length} rows, latest ${d.items[0]?.timestamp}`);
   await run('robinhood', { ch: '4663', path: '/api/v2/tokens/', q: { type: 'ERC-721' } }, d => { hood = d.items[0]?.address_hash; return `${d.items.length} collections`; });
   if (hood) await run('robinhood_holders', { ch: '4663', path: `/api/v2/tokens/${hood}/holders` }, d => `${d.items.length} rows`);
+  await run('name_search', { ch: '1', path: '/api/v2/tokens/', q: { q: 'pudgy penguins', type: 'ERC-721,ERC-1155,ERC-404' } }, d => `${d.items.length} matches`);
+  out.credits_left = credits;
   out.opensea = await collection('boredapeyachtclub').then(c => `${c.contracts.length} contract on ${c.contracts[0]?.chain}`, e => 'error: ' + (e.code || 'upstream'));
   return out;
 });
