@@ -15,8 +15,8 @@ const SALT = process.env.HASH_SALT || ADMIN_KEY || 'cheekbeat';
 const QUALIFY = Number(process.env.QUALIFY_SCORE || 300000);
 const PUBLIC = path.join(__dirname, 'public');
 
-let pool = null;
-function setPool(p) { pool = p; }
+let pool = null, dbReady = false;
+function setPool(p) { pool = p; dbReady = true; }
 
 async function migrate() {
   await pool.query(`CREATE TABLE IF NOT EXISTS runs (
@@ -199,6 +199,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     if (url.pathname === '/healthz') return send(res, 200, 'ok');
+    if (!dbReady && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin'))) return send(res, 503, { error: 'The score server is still being set up.' });
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     if (url.pathname === '/admin' || url.pathname === '/admin/wallets.csv') return await admin(req, res, url);
     if (req.method === 'GET' || req.method === 'HEAD') return serveStatic(req, res, url);
@@ -210,13 +211,17 @@ const server = http.createServer(async (req, res) => {
 });
 
 async function main() {
+  server.listen(PORT, () => console.log('Cheek Beat on port ' + PORT));
+  if (!process.env.DATABASE_URL && !pool) { console.error('DATABASE_URL is not set: the game runs, but scores and wallets are off.'); return; }
   if (!pool) {
     const { Pool } = require('pg');
     const dbUrl = process.env.DATABASE_URL || '';
     pool = new Pool({ connectionString: dbUrl, ssl: /\.render\.com/.test(dbUrl) ? { rejectUnauthorized: false } : false });
   }
-  await migrate();
-  server.listen(PORT, () => console.log('Cheek Beat on port ' + PORT));
+  for (let i = 1; ; i++) {
+    try { await migrate(); dbReady = true; console.log('Database ready'); return; }
+    catch (e) { console.error('Database not ready (try ' + i + '): ' + e.message); await new Promise(r => setTimeout(r, Math.min(60e3, 5e3 * i))); }
+  }
 }
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
 module.exports = { server, setPool, migrate, checkWallet, toChecksum };
