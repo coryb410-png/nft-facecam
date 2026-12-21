@@ -29,6 +29,17 @@ async function migrate() {
     wallet text PRIMARY KEY, wallet_checksum text NOT NULL, x text, score integer NOT NULL,
     song text NOT NULL, diff text NOT NULL, run_id text NOT NULL, ip_hash text,
     created_at timestamptz NOT NULL DEFAULT now())`);
+  await pool.query('ALTER TABLE wallets ADD COLUMN IF NOT EXISTS player text');
+}
+const IP_WALLET_CAP = Number(process.env.IP_WALLET_CAP || 3);
+const short = w => w.slice(0, 6) + '…' + w.slice(-4);
+// one wallet per person: per device id, per X handle, and a small cap per internet connection
+async function existingClaim(player, x, iph) {
+  const mine = (await pool.query('SELECT wallet_checksum FROM wallets WHERE player=$1 OR (x IS NOT NULL AND lower(x)=lower($2)) LIMIT 1', [player, x || ''])).rows[0];
+  if (mine) return { wallet: mine.wallet_checksum, why: 'You already added a wallet (' + short(mine.wallet_checksum) + '). It\'s one wallet per person.' };
+  const n = (await pool.query('SELECT count(*)::int AS n FROM wallets WHERE ip_hash=$1', [iph])).rows[0].n;
+  if (n >= IP_WALLET_CAP) return { why: 'This internet connection has already added ' + n + ' wallets, which is the limit. It\'s one wallet per person.' };
+  return null;
 }
 
 // ---------- helpers ----------
@@ -113,7 +124,8 @@ async function api(req, res, url) {
     const tooFast = elapsed < minSecs || lastInput > elapsed + 5;
     const x = cleanX(b.x) || r.x;
     const qualified = !tooFast && out.won && out.score >= QUALIFY;
-    const token = qualified ? crypto.randomBytes(24).toString('hex') : null;
+    const prior = qualified ? await existingClaim(r.player, x, iph) : null;
+    const token = qualified && !prior ? crypto.randomBytes(24).toString('hex') : null;
     await pool.query('UPDATE runs SET finished_at=now(), score=$2, grade=$3, won=$4, qualified=$5, claim_token=$6, x=$7, detail=$8 WHERE id=$1',
       [r.id, out.score, out.grade, out.won && !tooFast, qualified, token, x || null,
        JSON.stringify({ bull: out.bull, close: out.close, miss: out.miss, maxCombo: out.maxCombo, frenzies: out.frenzies, inputs: log.length, elapsed: Math.round(elapsed), tooFast, client: Number(b.clientScore) || null })]);
@@ -123,6 +135,7 @@ async function api(req, res, url) {
       rank = q.rows[0].n + 1;
     }
     return send(res, 200, { verified: !tooFast, score: out.score, grade: out.grade, won: out.won, rank, qualified, claimToken: token, qualify: QUALIFY,
+      onList: prior ? (prior.wallet ? short(prior.wallet) : true) : null, onListWhy: prior ? prior.why : null,
       reason: tooFast ? 'This run finished faster than the song plays, so it wasn\'t counted.' : null });
   }
   if (req.method === 'POST' && url.pathname === '/api/claim') {
@@ -134,8 +147,12 @@ async function api(req, res, url) {
     if (!r || !r.qualified) return send(res, 403, { error: 'This claim link isn\'t valid. Score 300,000 on a song to qualify.' });
     if (r.claimed) return send(res, 409, { error: 'A wallet was already added for this run.' });
     const x = cleanX(b.x) || r.x || null;
-    const ins = await pool.query(`INSERT INTO wallets (wallet, wallet_checksum, x, score, song, diff, run_id, ip_hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-      ON CONFLICT (wallet) DO NOTHING RETURNING wallet`, [w.lower, w.checksum, x, r.score, r.song, r.diff, r.id, iph]);
+    const dup = (await pool.query('SELECT wallet_checksum FROM wallets WHERE wallet=$1', [w.lower])).rows[0];
+    if (dup) return send(res, 200, { ok: true, already: true, wallet: dup.wallet_checksum });
+    const prior = await existingClaim(r.player, x, iph);
+    if (prior) return send(res, 409, { error: prior.why });
+    const ins = await pool.query(`INSERT INTO wallets (wallet, wallet_checksum, x, score, song, diff, run_id, ip_hash, player) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+      ON CONFLICT (wallet) DO NOTHING RETURNING wallet`, [w.lower, w.checksum, x, r.score, r.song, r.diff, r.id, iph, r.player]);
     await pool.query('UPDATE runs SET claimed=true WHERE id=$1', [r.id]);
     if (!ins.rows.length) return send(res, 200, { ok: true, already: true, wallet: w.checksum });
     return send(res, 200, { ok: true, wallet: w.checksum });

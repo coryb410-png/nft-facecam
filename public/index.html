@@ -547,7 +547,7 @@ button.small{font-size:14px;padding:9px 14px;width:auto}
       <form id="claimForm" novalidate>
         <h2>You made the whitelist score! 🍑</h2>
         <p class="tag">Verified score: <span id="claimScore">0</span></p>
-        <p class="how">Add your Ethereum wallet to get on the whitelist. Only runs over 300,000 qualify.</p>
+        <p class="how">Add your Ethereum wallet to get on the whitelist. Only runs over 300,000 qualify, and it's one wallet per person.</p>
         <label class="xLbl" for="claimWallet">ETH wallet address</label>
         <input class="fieldIn" id="claimWallet" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="42">
         <label class="xLbl" for="claimX">X handle (optional)</label>
@@ -2481,6 +2481,7 @@ async function verifyRun(clientScore){
     if(!j.qualified&&j.won) msg+=` · ${fmt(Math.max(0,j.qualify-j.score))} more for the whitelist`;
     st.textContent=msg+'.';
     if(j.qualified&&j.claimToken) openClaim(j);
+    else if(j.qualified&&j.onList) st.textContent=`✅ Verified: ${fmt(j.score)}`+(j.rank?` · #${j.rank} on the high scores`:'')+(typeof j.onList==='string'?` · You're already on the whitelist (${j.onList}).`:` · ${j.onListWhy||'One wallet per person.'}`);
   }catch(e){
     st.textContent=e.status===429?'Too many runs from here right now, so this one wasn\'t checked.':'Couldn\'t reach the score server, so this run wasn\'t checked.';
   }
