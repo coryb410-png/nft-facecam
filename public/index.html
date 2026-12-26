@@ -376,18 +376,26 @@ button.small{font-size:14px;padding:9px 14px;width:auto}
     </div>
   </div>
 
+  <div id="extOv" hidden>
+    <div id="extBar"><button id="extX">← Back to Cheek Beat</button></div>
+    <iframe id="extFrame" title="Mini game" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe>
+    <style>#extOv{position:fixed;inset:0;z-index:80;background:#07051a;display:flex;flex-direction:column}#extOv[hidden]{display:none}
+#extBar{flex:none;padding:max(6px,env(safe-area-inset-top)) 8px 6px;background:#ff2e88}#extX{all:unset;cursor:pointer;color:#fff;font:800 15px/1 system-ui,sans-serif;padding:8px 10px;border-radius:10px}#extX:focus-visible{outline:2px solid #fff}
+#extFrame{flex:1;width:100%;border:0;min-height:0}</style>
+  </div>
   <div class="overlay top" id="miniOv" hidden>
     <div class="card">
       <h2>Mini Games</h2>
       <p class="note" style="margin:-4px 0 12px">Quick games between songs.</p>
       <div class="miniList">
         <button class="miniGame" data-mini="races"><span class="mgIco">🏁</span><span><b>Dick Races</b><small>Mash to sprint, jump the hurdles, 20 levels</small></span></button>
+        <a class="miniGame" data-mini="invader" href="https://0gbe.github.io/booty-invader/" target="_blank" rel="noopener"><span class="mgIco">🍑</span><span><b>Booty Invader</b><small>Space Invaders, but the booty fights back</small></span></a>
         <div class="miniSoon"><span class="mgIco">✨</span><span><b>More games coming soon</b></span></div>
       </div>
       <button class="ghost" id="miniClose">Back</button>
     </div>
     <style>.miniList{display:grid;gap:10px;margin:0 0 12px}.miniGame,.miniSoon{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px}
-.miniGame{background:var(--panel);color:var(--ink);border:2px solid #ff2e88;box-shadow:0 4px 0 #ff2e8855}.miniGame b,.miniSoon b{display:block;font-size:17px}.miniGame small{display:block;font-weight:600;opacity:.75;font-size:13px}
+.miniGame{text-decoration:none;font:inherit;cursor:pointer;background:var(--panel);color:var(--ink);border:2px solid #ff2e88;box-shadow:0 4px 0 #ff2e8855}.miniGame b,.miniSoon b{display:block;font-size:17px}.miniGame small{display:block;font-weight:600;opacity:.75;font-size:13px}
 .miniSoon{border:2px dashed #ff2e8866;color:var(--ink);opacity:.7}.mgIco{font-size:30px;line-height:1;flex:none}</style>
   </div>
   <div class="overlay top" id="howOv" hidden>
@@ -1862,6 +1870,7 @@ stage.addEventListener('pointerdown',e=>{
   if(e.target.closest('button,.card,input,select,label,#toasts')) return;
   const r=stage.getBoundingClientRect();
   const lane=(e.clientX-r.left)<(laneX[0]+laneX[1])/2?0:1;
+  if(!$('#extOv').hidden) return;
   if(homeVisible){ if(!$('#howOv').hidden||!$('#miniOv').hidden) return; e.preventDefault(); homeTap(lane); return; }
   if(!running||paused) return;
   e.preventDefault();
@@ -3371,7 +3380,12 @@ $('#raceOv').addEventListener('pointerdown',e=>{
 });
 $$('.miniBtn').forEach(b=>b.addEventListener('click',()=>{ $('#miniOv').hidden=false; }));
 $('#miniClose').addEventListener('click',()=>{ $('#miniOv').hidden=true; });
-$$('.miniGame').forEach(b=>b.addEventListener('click',()=>{ $('#miniOv').hidden=true; if(b.dataset.mini==='races') raceOpen(); }));
+$$('.miniGame').forEach(b=>b.addEventListener('click',e=>{
+  if(b.dataset.mini==='races'){ $('#miniOv').hidden=true; raceOpen(); return; }
+  // other mini games live on their own sites: shown full screen on the website, opened in a new tab on claude.ai
+  if(b.href&&ONLINE){ e.preventDefault(); $('#miniOv').hidden=true; $('#extFrame').src=b.href; $('#extOv').hidden=false; }
+}));
+$('#extX').addEventListener('click',()=>{ $('#extOv').hidden=true; $('#extFrame').src='about:blank'; });
 $('#raceGo').addEventListener('click',raceStart);
 $('#raceAgain').addEventListener('click',raceStart);
 $('#racePickAgain').addEventListener('click',raceSelect);
