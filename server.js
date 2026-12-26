@@ -235,6 +235,8 @@ const server = http.createServer(async (req, res) => {
     if (!dbReady && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin'))) return send(res, 503, { error: 'The score server is still being set up.' });
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     if (url.pathname === '/admin' || url.pathname === '/admin/wallets.csv' || url.pathname === '/admin/export.json') return await admin(req, res, url);
+    // the game moved to Cloudflare: send visitors there
+    if ((req.method === 'GET' || req.method === 'HEAD') && (url.pathname === '/' || url.pathname === '/index.html')) { res.writeHead(301, { Location: 'https://cheek-beat.spacesareus.workers.dev/' }); return res.end(); }
     if (req.method === 'GET' || req.method === 'HEAD') return serveStatic(req, res, url);
     send(res, 405, 'Method not allowed');
   } catch (e) {
