@@ -339,7 +339,7 @@ button.small{font-size:14px;padding:9px 14px;width:auto}
         <button id="playBtn">Play</button>
         <button class="ghost" id="howBtn">How to play</button>
         <button class="ghost" id="homeLbBtn">🏆 High Scores</button>
-        <button class="ghost raceBtn">🏁 Mini game: Dick Races</button>
+        <button class="ghost raceBtn miniBtn">🎮 Mini Games</button>
       </div>
     </div>
     <div class="tapHint" id="tapHint">👆 Tap the butt</div>
@@ -376,6 +376,20 @@ button.small{font-size:14px;padding:9px 14px;width:auto}
     </div>
   </div>
 
+  <div class="overlay top" id="miniOv" hidden>
+    <div class="card">
+      <h2>Mini Games</h2>
+      <p class="note" style="margin:-4px 0 12px">Quick games between songs.</p>
+      <div class="miniList">
+        <button class="miniGame" data-mini="races"><span class="mgIco">🏁</span><span><b>Dick Races</b><small>Mash to sprint, jump the hurdles, 20 levels</small></span></button>
+        <div class="miniSoon"><span class="mgIco">✨</span><span><b>More games coming soon</b></span></div>
+      </div>
+      <button class="ghost" id="miniClose">Back</button>
+    </div>
+    <style>.miniList{display:grid;gap:10px;margin:0 0 12px}.miniGame,.miniSoon{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px}
+.miniGame{background:var(--panel);color:var(--ink);border:2px solid #ff2e88;box-shadow:0 4px 0 #ff2e8855}.miniGame b,.miniSoon b{display:block;font-size:17px}.miniGame small{display:block;font-weight:600;opacity:.75;font-size:13px}
+.miniSoon{border:2px dashed #ff2e8866;color:var(--ink);opacity:.7}.mgIco{font-size:30px;line-height:1;flex:none}</style>
+  </div>
   <div class="overlay top" id="howOv" hidden>
     <div class="card">
       <h2>How to play</h2>
@@ -428,7 +442,7 @@ button.small{font-size:14px;padding:9px 14px;width:auto}
         <button class="mode medium" data-mode="medium"><span><span class="nm">Medium</span>A steady groove</span><span class="bs" data-best="medium"></span></button>
         <button class="mode hard" data-mode="hard"><span><span class="nm">Hard</span>Fast hands only</span><span class="bs" data-best="hard"></span></button>
       </div>
-      <button class="ghost raceBtn">🏁 Mini game: Dick Races</button>
+      <button class="ghost raceBtn miniBtn">🎮 Mini Games</button>
       <button class="ghost" id="homeBtn">← Home</button>
     </div>
   </div>
@@ -1848,7 +1862,7 @@ stage.addEventListener('pointerdown',e=>{
   if(e.target.closest('button,.card,input,select,label,#toasts')) return;
   const r=stage.getBoundingClientRect();
   const lane=(e.clientX-r.left)<(laneX[0]+laneX[1])/2?0:1;
-  if(homeVisible){ if(!$('#howOv').hidden) return; e.preventDefault(); homeTap(lane); return; }
+  if(homeVisible){ if(!$('#howOv').hidden||!$('#miniOv').hidden) return; e.preventDefault(); homeTap(lane); return; }
   if(!running||paused) return;
   e.preventDefault();
   ptrLane.set(e.pointerId,lane); laneDown[lane]++;
@@ -1872,7 +1886,7 @@ window.addEventListener('keydown',e=>{
   if(!$('#calOv').hidden){ if(!e.repeat&&e.code!=='Tab'&&e.code!=='Escape'){ e.preventDefault(); calTap(); } return; }
   if(e.repeat) return;
   const lane=LEFT.has(e.code)?0:RIGHT.has(e.code)?1:-1;
-  if(homeVisible&&$('#howOv').hidden){ if(lane>=0) homeTap(lane); return; }
+  if(homeVisible&&$('#howOv').hidden&&$('#miniOv').hidden){ if(lane>=0) homeTap(lane); return; }
   if(!running) return;
   if(e.code==='Escape'||e.code==='KeyP'){ paused?resume():pause(); return; }
   if(paused) return;
@@ -3355,7 +3369,9 @@ $('#raceOv').addEventListener('pointerdown',e=>{
   const r=$('#raceOv').getBoundingClientRect();
   raceTap(e.clientX-r.left<r.width/2?0:1);
 });
-$$('.raceBtn').forEach(b=>b.addEventListener('click',raceOpen));
+$$('.miniBtn').forEach(b=>b.addEventListener('click',()=>{ $('#miniOv').hidden=false; }));
+$('#miniClose').addEventListener('click',()=>{ $('#miniOv').hidden=true; });
+$$('.miniGame').forEach(b=>b.addEventListener('click',()=>{ $('#miniOv').hidden=true; if(b.dataset.mini==='races') raceOpen(); }));
 $('#raceGo').addEventListener('click',raceStart);
 $('#raceAgain').addEventListener('click',raceStart);
 $('#racePickAgain').addEventListener('click',raceSelect);
