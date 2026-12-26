@@ -1673,7 +1673,9 @@ function start(mk){
   if(S.key==='levels'){ curSong=null; beginRun(null); return; }
   curSong=S;
   showLoad('Loading song…','Warming up the cheeks.');
-  getBuf(S).then(buf=>{ if(curSong!==S) return; hideLoad(); beginRun(buf); })
+  const counts=ONLINE&&!practice&&!twoP&&!S.custom&&rate===1&&!apiAwake;
+  if(counts) setTimeout(()=>{ if(curSong===S&&!apiAwake&&!$('#loadOv').hidden) showLoad('Getting the score server ready…','The first game after a quiet spell can take up to a minute. Your score will count.'); },1200);
+  Promise.all([getBuf(S),counts?wakeApi(75000):true]).then(([buf])=>{ if(curSong!==S) return; hideLoad(); beginRun(buf); })
     .catch(()=>loadErr("That song couldn't load on this device."));
 }
 function beginRun(buf){
@@ -1944,12 +1946,26 @@ function homeDemo(now){
 let tut=null;
 /* ---- own-website mode: runs are checked by the server, wallets saved there ---- */
 const ONLINE=!window.claude&&/^https?:$/.test(location.protocol)&&!/[?&]offline\b/.test(location.search);
+const API=window.__API!=null?window.__API:'';
+let apiAwake=false, wakeP=null;
+function wakeApi(maxMs){
+  if(apiAwake) return Promise.resolve(true);
+  if(wakeP) return wakeP;
+  const until=Date.now()+(maxMs||75000);
+  wakeP=new Promise(res=>{
+    const ping=()=>fetch(API+'/healthz',{cache:'no-store'}).then(r=>{ if(r.ok){ apiAwake=true; res(true); } else throw 0; })
+      .catch(()=>{ if(Date.now()>until){ wakeP=null; res(false); } else setTimeout(ping,2500); });
+    ping();
+  });
+  return wakeP;
+}
+if(ONLINE) wakeApi(120000);
 if(!ONLINE&&window.claude){ const ob=document.getElementById('officialBar'); if(ob) ob.hidden=false; }
 if(!save.pid){ save.pid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12)); persist(); }
 let runLog=null, runId=null, runStartP=null;
 const logEv=(code,t)=>{ if(runLog&&runLog.length<30000) runLog.push([Math.round((t==null?clock():t)*1000)/1000,code]); };
 async function apiPost(p,body){
-  const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const r=await fetch(API+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   let j={}; try{ j=await r.json(); }catch(e){}
   if(!r.ok) throw Object.assign(new Error(j.error||('HTTP '+r.status)),{status:r.status});
   return j;
@@ -2448,7 +2464,7 @@ let apiCache={};
 const scoreLoads={};
 function loadScores(song,dk){
   const key=song+'|'+dk; if(scoreLoads[key]) return;
-  scoreLoads[key]=fetch(`/api/scores?song=${encodeURIComponent(song)}&diff=${encodeURIComponent(dk)}&pid=${encodeURIComponent(save.pid)}`)
+  scoreLoads[key]=fetch(API+`/api/scores?song=${encodeURIComponent(song)}&diff=${encodeURIComponent(dk)}&pid=${encodeURIComponent(save.pid)}`)
     .then(r=>r.ok?r.json():Promise.reject()).then(j=>{ apiCache[key]={at:Date.now(),rows:Array.isArray(j.rows)?j.rows:[],you:j.you}; })
     .catch(()=>{ apiCache[key]={at:Date.now(),err:true,rows:[]}; })
     .finally(()=>{ delete scoreLoads[key]; renderLB(); });

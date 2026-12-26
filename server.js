@@ -178,6 +178,11 @@ async function api(req, res, url) {
 
 async function admin(req, res, url) {
   if (!adminOk(req, url)) return send(res, 401, 'Add ?key=YOUR_ADMIN_KEY to the address.');
+  if (url.pathname === '/admin/export.json') {
+    const runs = (await pool.query('SELECT * FROM runs WHERE finished_at IS NOT NULL ORDER BY started_at')).rows;
+    const wallets = (await pool.query('SELECT * FROM wallets ORDER BY created_at')).rows;
+    return send(res, 200, { runs, wallets });
+  }
   const q = await pool.query('SELECT wallet_checksum, x, score, song, diff, created_at, run_id FROM wallets ORDER BY created_at');
   if (url.pathname === '/admin/wallets.csv') {
     const lines = ['wallet,x_profile,score,song,difficulty,added_utc,run_id'].concat(q.rows.map(r =>
@@ -212,13 +217,24 @@ function serveStatic(req, res, url) {
   });
 }
 
+const ORIGINS = new Set(['https://cheekbeat.onrender.com', 'https://cheek-beat.onrender.com',
+  ...String(process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean)]);
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
+  const origin = req.headers.origin;
+  if (origin && ORIGINS.has(origin) && (url.pathname.startsWith('/api/') || url.pathname === '/healthz')) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Max-Age', '86400');
+    if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+  }
   try {
     if (url.pathname === '/healthz') return send(res, 200, 'ok');
     if (!dbReady && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin'))) return send(res, 503, { error: 'The score server is still being set up.' });
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
-    if (url.pathname === '/admin' || url.pathname === '/admin/wallets.csv') return await admin(req, res, url);
+    if (url.pathname === '/admin' || url.pathname === '/admin/wallets.csv' || url.pathname === '/admin/export.json') return await admin(req, res, url);
     if (req.method === 'GET' || req.method === 'HEAD') return serveStatic(req, res, url);
     send(res, 405, 'Method not allowed');
   } catch (e) {
