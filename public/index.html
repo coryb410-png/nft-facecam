@@ -376,6 +376,19 @@ button.small{font-size:14px;padding:9px 14px;width:auto}
     </div>
   </div>
 
+  <div id="mgOv" hidden>
+    <div id="mgBar"><button id="mgX" aria-label="Back to Mini Games">←</button><b id="mgTitle"></b><span id="mgScore"></span><button id="mgPause" aria-label="Pause">❚❚</button></div>
+    <canvas id="mgCv"></canvas>
+    <div class="card" id="mgCard" hidden></div>
+    <style>#mgOv{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;background:#1a0d2b;touch-action:none;user-select:none;-webkit-user-select:none}#mgOv[hidden]{display:none}
+#mgBar{flex:none;display:flex;align-items:center;gap:8px;padding:max(6px,env(safe-area-inset-top)) 8px 6px;background:#ff2e88;color:#fff;font:800 15px/1.1 system-ui,sans-serif}
+#mgBar button{all:unset;cursor:pointer;width:40px;height:36px;display:grid;place-items:center;border-radius:10px;font-size:18px;color:#fff;background:rgba(255,255,255,.16)}#mgBar button:focus-visible{outline:2px solid #fff}
+#mgTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}#mgScore{flex:1;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+#mgCv{flex:1;width:100%;min-height:0;display:block;touch-action:none}
+#mgCard{position:absolute;left:50%;top:calc(50% + 24px);transform:translate(-50%,-50%);width:min(92vw,420px);max-height:calc(100% - 80px);overflow:auto;text-align:center}#mgCard[hidden]{display:none}
+#mgCard h2{margin:2px 0 8px}#mgCard .how{text-align:left}.mgBig{font-size:46px;line-height:1.1}.mgScoreBig{font:900 44px/1 system-ui,sans-serif;color:#ff2e88;margin:6px 0}.mgScoreBig small{font-size:16px;color:var(--muted)}
+.hGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 12px}.hLv{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:12px;font-size:17px;min-height:54px}.hLv span{font-size:10px;letter-spacing:-1px;color:#ffcc33}.hLv.lock{opacity:.45}</style>
+  </div>
   <div id="extOv" hidden>
     <div id="extBar"><button id="extX">← Back to Cheek Beat</button></div>
     <iframe id="extFrame" title="Mini game" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe>
@@ -391,11 +404,15 @@ button.small{font-size:14px;padding:9px 14px;width:auto}
         <button class="miniGame" data-mini="races"><span class="mgIco">🏁</span><span><b>Dick Races</b><small>Mash to sprint, jump the hurdles, 20 levels</small></span></button>
         <a class="miniGame" data-mini="invader" href="https://0gbe.github.io/booty-invader/" target="_blank" rel="noopener"><span class="mgIco">🍑</span><span><b>Booty Invader</b><small>Space Invaders, but the booty fights back</small></span></a>
         <a class="miniGame" data-mini="chess" href="https://0gbe.github.io/booty-chess/" target="_blank" rel="noopener"><span class="mgIco">♟️</span><span><b>Booty Chess</b><small>Checkmate the booty way: vs the computer or a friend</small></span></a>
-        <div class="miniSoon"><span class="mgIco">✨</span><span><b>More games coming soon</b></span></div>
+        <button class="miniGame" data-mg="whack"><span class="mgIco">🖐️</span><span><b>Whack-a-Cheek</b><small>Slap the butts before they hide</small><small class="mgBest"></small></span></button>
+        <button class="miniGame" data-mg="bounce"><span class="mgIco">🍑</span><span><b>Booty Bounce</b><small>Tap to bounce through the toilet-paper towers</small><small class="mgBest"></small></span></button>
+        <button class="miniGame" data-mg="clap"><span class="mgIco">👏</span><span><b>Cheek Clapper</b><small>Copy the clap pattern. How long can you go?</small><small class="mgBest"></small></span></button>
+        <button class="miniGame" data-mg="catch"><span class="mgIco">🧺</span><span><b>Peach Catcher</b><small>Catch peaches, dodge cacti and rotten eggs</small><small class="mgBest"></small></span></button>
+        <button class="miniGame" data-mg="heist"><span class="mgIco">🕵️</span><span><b>Spank Bank Heist</b><small>Sneak past the guards and slap every statue. 10 levels</small><small class="mgBest"></small></span></button>
       </div>
       <button class="ghost" id="miniClose">Back</button>
     </div>
-    <style>.miniList{display:grid;gap:10px;margin:0 0 12px}.miniGame,.miniSoon{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px}
+    <style>.miniList{display:grid;gap:10px;margin:0 0 12px;max-height:min(62vh,560px);overflow:auto;padding:2px 4px 6px;-webkit-overflow-scrolling:touch}.miniGame small.mgBest{color:#ff2e88;opacity:1;font-weight:800}.miniGame small.mgBest:empty{display:none}.miniGame,.miniSoon{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px}
 .miniGame{text-decoration:none;font:inherit;cursor:pointer;background:var(--panel);color:var(--ink);border:2px solid #ff2e88;box-shadow:0 4px 0 #ff2e8855}.miniGame b,.miniSoon b{display:block;font-size:17px}.miniGame small{display:block;font-weight:600;opacity:.75;font-size:13px}
 .miniSoon{border:2px dashed #ff2e8866;color:var(--ink);opacity:.7}.mgIco{font-size:30px;line-height:1;flex:none}</style>
   </div>
@@ -1871,7 +1888,7 @@ stage.addEventListener('pointerdown',e=>{
   if(e.target.closest('button,.card,input,select,label,#toasts')) return;
   const r=stage.getBoundingClientRect();
   const lane=(e.clientX-r.left)<(laneX[0]+laneX[1])/2?0:1;
-  if(!$('#extOv').hidden) return;
+  if(!$('#extOv').hidden||!$('#mgOv').hidden) return;
   if(homeVisible){ if(!$('#howOv').hidden||!$('#miniOv').hidden) return; e.preventDefault(); homeTap(lane); return; }
   if(!running||paused) return;
   e.preventDefault();
@@ -3402,6 +3419,624 @@ requestAnimationFrame(frame);
 IDB.all().then(rows=>{
   if(rows&&rows.length){ customs=rows.map(r=>Object.assign({key:'c:'+r.id,custom:true},r)); renderSetup(); }
 });
+// ===== Spank Bank Heist: turn-based rules (no drawing here, so a solver can check every level) =====
+// Map: '#' wall, '.' floor, 'S' start, 'E' exit, 'B' butt statue (slap it by walking into it).
+// Guards: {x,y,m} where m is a looping list of steps: u/d/l/r = walk that way, U/D/L/R = turn to face that way.
+// Each turn: you act, then every guard takes its next step. A guard sees 3 tiles straight ahead
+// (walls and statues block the view). Get seen, or bump into a guard, and you're caught.
+const HEIST_DIRS={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
+const HEIST_LEVELS=[
+  { name:'Opening night', tip:'Walk into a statue to slap it. Slap them all, then head for the exit door.',
+    map:['#######',
+         '#S...B#',
+         '#.###.#',
+         '#.....#',
+         '#B##..#',
+         '#..E..#',
+         '#######'], guards:[] },
+  { name:'Lobby loop', tip:'Guards see 3 tiles straight ahead (the yellow glow). Stay out of it.',
+    map:['#########',
+         '#S......#',
+         '#.##.##.#',
+         '#.#B.B#.#',
+         '#.##.##.#',
+         '#.......#',
+         '#...E...#',
+         '#########'], guards:[{x:7,y:1,m:'ddddlllllluuuurrrrrr'}] },
+  { name:'The night guard', tip:'Tap the middle wait button to stay put for a turn and let a guard walk past.',
+    map:['#########',
+         '#S......#',
+         '#.#####.#',
+         '#.......#',
+         '#.##.##.#',
+         '#B..E..B#',
+         '#########'], guards:[{x:1,y:3,m:'rrrrrrllllll'}] },
+  { name:'Two cheeks, one guard',
+    map:['#########',
+         '#B..#..B#',
+         '#...#...#',
+         '#.......#',
+         '##.###.##',
+         '#S.....E#',
+         '#########'], guards:[{x:4,y:3,m:'LLRR'}] },
+  { name:'Gallery of greats',
+    map:['###########',
+         '#B...#...B#',
+         '#.#.....#.#',
+         '#....#....#',
+         '###.###.###',
+         '#S...#...E#',
+         '###########'], guards:[{x:4,y:3,m:'UULLRR'},{x:6,y:3,m:'rrrlll'}] },
+  { name:'Cross hallways',
+    map:['#########',
+         '#B..#..B#',
+         '#...#...#',
+         '#.......#',
+         '#...#...#',
+         '#B..#..B#',
+         '##.###.##',
+         '#S.....E#',
+         '#########'], guards:[{x:4,y:3,m:'LURD'}] },
+  { name:'Double shift',
+    map:['###########',
+         '#S........#',
+         '#.###.###.#',
+         '#.#B...B#.#',
+         '#.#.###.#.#',
+         '#.........#',
+         '#####E#####',
+         '###########'], guards:[{x:1,y:5,m:'rrrrrrrrllllllll'},{x:9,y:1,m:'llllllllrrrrrrrr'}] },
+  { name:'The vault',
+    map:['#########',
+         '#B.....B#',
+         '#.#...#.#',
+         '#...#...#',
+         '#.#...#.#',
+         '#B.....B#',
+         '###.#.###',
+         '#S.....E#',
+         '#########'], guards:[{x:4,y:2,m:'LDRU'},{x:4,y:4,m:'RULD'}] },
+  { name:'Laser-free zone',
+    map:['###########',
+         '#B..#S#..B#',
+         '#...#.#...#',
+         '#.........#',
+         '#.#.###.#.#',
+         '#.........#',
+         '#B..#E#..B#',
+         '###########'], guards:[{x:1,y:3,m:'rrrrrrrrllllllll'},{x:9,y:5,m:'llllllllrrrrrrrr'}] },
+  { name:'Grand finale',
+    map:['###########',
+         '#B...#...B#',
+         '#.##...##.#',
+         '#....#....#',
+         '#.#B...B#.#',
+         '#....#....#',
+         '##.#####.##',
+         '#S.......E#',
+         '###########'], guards:[{x:5,y:2,m:'LDRD'},{x:1,y:3,m:'ddUUuu'},{x:9,y:5,m:'uuDDdd'}] },
+];
+function heistParse(lv){
+  const L=HEIST_LEVELS[lv], g=L.map.map(r=>r.split(''));
+  let sx=0,sy=0,ex=0,ey=0; const statues=[];
+  g.forEach((row,y)=>row.forEach((c,x)=>{ if(c==='S'){sx=x;sy=y;row[x]='.';} else if(c==='E'){ex=x;ey=y;} else if(c==='B') statues.push([x,y]); }));
+  return { g, w:g[0].length, h:g.length, sx, sy, ex, ey, statues, guards:L.guards };
+}
+function heistInit(lv){
+  const P=heistParse(lv);
+  return { lv, P, px:P.sx, py:P.sy, turn:0, slapped:0, moves:0, over:null,
+    guards:P.guards.map(G=>{ const c=G.m[0]; return { x:G.x, y:G.y, m:G.m, f:c.toLowerCase() }; }) };
+}
+function heistStatueAt(st,x,y){ return st.P.statues.findIndex(s=>s[0]===x&&s[1]===y); }
+function heistSolid(st,x,y){ const c=(st.P.g[y]||[])[x]; return c===undefined||c==='#'||c==='B'; }
+function heistVision(st,g){
+  const out=[[g.x,g.y]], [dx,dy]=HEIST_DIRS[g.f];
+  for(let i=1;i<=3;i++){ const x=g.x+dx*i, y=g.y+dy*i; if(heistSolid(st,x,y)) break; out.push([x,y]); }
+  return out;
+}
+function heistSeen(st){ return st.guards.some(g=>heistVision(st,g).some(([x,y])=>x===st.px&&y===st.py)); }
+function heistAllSlapped(st){ return st.slapped===(1<<st.P.statues.length)-1; }
+// action: 'u','d','l','r' or 'w' (wait). Returns {ok, ev} where ev is 'slap', 'move', 'wait', 'bump', 'win' or 'caught'.
+function heistAct(st,a){
+  if(st.over) return {ok:false};
+  let ev='wait';
+  if(a!=='w'){
+    const [dx,dy]=HEIST_DIRS[a], nx=st.px+dx, ny=st.py+dy;
+    const si=heistStatueAt(st,nx,ny);
+    if(si>=0){ if(st.slapped&(1<<si)) return {ok:false,ev:'bump'}; st.slapped|=1<<si; ev='slap'; }
+    else if(heistSolid(st,nx,ny)) return {ok:false,ev:'bump'};
+    else if(nx===st.P.ex&&ny===st.P.ey&&!heistAllSlapped(st)) return {ok:false,ev:'locked'};
+    else { st.px=nx; st.py=ny; ev='move'; }
+  }
+  st.moves++;
+  if(st.px===st.P.ex&&st.py===st.P.ey&&heistAllSlapped(st)){ st.over='win'; return {ok:true,ev:'win'}; }
+  if(st.guards.some(g=>g.x===st.px&&g.y===st.py)||heistSeen(st)){ st.over='caught'; return {ok:true,ev:'caught'}; }
+  st.turn++;
+  for(const g of st.guards){
+    const c=g.m[(st.turn-1)%g.m.length], k=c.toLowerCase();
+    g.f=k;
+    if(c===k){ const [dx,dy]=HEIST_DIRS[k], nx=g.x+dx, ny=g.y+dy; if(!heistSolid(st,nx,ny)&&!(nx===st.P.ex&&ny===st.P.ey)){ g.x=nx; g.y=ny; } }
+  }
+  if(st.guards.some(g=>g.x===st.px&&g.y===st.py)||heistSeen(st)){ st.over='caught'; return {ok:true,ev:'caught'}; }
+  return {ok:true,ev};
+}
+function heistClone(st){ return { lv:st.lv, P:st.P, px:st.px, py:st.py, turn:st.turn, slapped:st.slapped, moves:st.moves, over:st.over, guards:st.guards.map(g=>({...g})) }; }
+
+// ===================== Mini games =====================
+// A shared full-screen player: each game draws to one canvas and gets taps, drags and keys.
+save.mini=Object.assign({},save.mini||{});
+const MG_GAMES={};
+let mg=null;          // the game that's open: {def, s (its state), playing, paused, raf, last}
+const mgCv=$('#mgCv'), mgCx=mgCv.getContext('2d');
+let MGW=360, MGH=640;
+function mgResize(){
+  const r=mgCv.getBoundingClientRect(), d=Math.min(2.5,window.devicePixelRatio||1);
+  MGW=Math.max(200,r.width); MGH=Math.max(200,r.height);
+  mgCv.width=Math.round(MGW*d); mgCv.height=Math.round(MGH*d);
+  mgCx.setTransform(d,0,0,d,0,0);
+  if(mg&&mg.s&&mg.def.resize) mg.def.resize(mg.s);
+}
+function mgBest(k){ return (save.mini[k]||{}).best||0; }
+function mgSnd(kind){
+  if(!ac) return; const w=ac.currentTime;
+  if(kind==='slap') slapSound(Math.random()<.5?0:1);
+  else if(kind==='pop') tone(w,'sine',520,920,0.11,0.32,sfx);
+  else if(kind==='ding'){ tone(w,'triangle',880,880,0.1,0.28,sfx); tone(w+0.07,'triangle',1320,1320,0.14,0.28,sfx); }
+  else if(kind==='gold') [880,1108,1318,1760].forEach((f,i)=>tone(w+i*0.055,'triangle',f,f,0.12,0.24,sfx));
+  else if(kind==='bad'){ tone(w,'square',230,90,0.28,0.26,sfx); nz(w,0.14,'lowpass',500,0,0.6,sfx); }
+  else if(kind==='toot'){ tone(w,'sawtooth',150,85,0.13,0.16,sfx); nz(w,0.1,'lowpass',320,0,0.28,sfx); }
+  else if(kind==='over') [440,370,311,262].forEach((f,i)=>tone(w+i*0.13,'triangle',f,f*0.98,0.2,0.28,sfx));
+  else if(kind==='win') [523,659,784,1047].forEach((f,i)=>tone(w+i*0.09,'triangle',f,f,0.18,0.28,sfx));
+  else if(kind==='step') tone(w,'sine',320,260,0.05,0.12,sfx);
+  else if(kind==='alarm') [0,0.17,0.34].forEach(d=>tone(w+d,'square',900,640,0.14,0.2,sfx));
+  else if(kind==='lo') tone(w,'triangle',330,330,0.22,0.3,sfx);
+  else if(kind==='hi') tone(w,'triangle',494,494,0.22,0.3,sfx);
+}
+// a friendly cartoon butt: two cheeks, a crease and a shine. o: {skin, red (0-1 blush), gold, undies, squish}
+function mgButt(c,x,y,r,o){
+  o=o||{};
+  const skin=o.gold?'#ffcc33':(o.skin||'#f7b99b'), edge=o.gold?'#c98a00':'#d9876a', sq=o.squish||0;
+  c.save(); c.translate(x,y); c.scale(1+sq*0.12,1-sq*0.12);
+  for(const s of [-1,1]){
+    c.beginPath(); c.ellipse(s*r*0.78,0,r*0.95,r,0,0,Math.PI*2);
+    c.fillStyle=skin; c.fill(); c.lineWidth=Math.max(1.5,r*0.07); c.strokeStyle=edge; c.stroke();
+    if(o.red){ c.globalAlpha=Math.min(1,o.red)*0.55; c.fillStyle='#ff3b5c'; c.beginPath(); c.ellipse(s*r*0.78,r*0.05,r*0.62,r*0.6,0,0,Math.PI*2); c.fill(); c.globalAlpha=1; }
+    c.globalAlpha=0.45; c.fillStyle='#fff'; c.beginPath(); c.ellipse(s*r*0.78-r*0.3,-r*0.42,r*0.22,r*0.13,-0.5,0,Math.PI*2); c.fill(); c.globalAlpha=1;
+  }
+  c.beginPath(); c.moveTo(0,-r*0.55); c.quadraticCurveTo(r*0.08,r*0.2,0,r*0.85); c.strokeStyle=edge; c.lineWidth=Math.max(1.5,r*0.08); c.stroke();
+  if(o.undies){ c.strokeStyle=o.undies; c.lineWidth=r*0.2; c.lineCap='round'; c.beginPath(); c.moveTo(-r*1.5,-r*0.62); c.quadraticCurveTo(0,-r*1.02,r*1.5,-r*0.62); c.stroke(); }
+  if(o.gold){ c.font=`${r*0.6}px sans-serif`; c.textAlign='center'; c.fillText('✨',r*1.4,-r*0.7); }
+  c.restore();
+}
+function mgEmoji(c,ch,x,y,size){ c.font=`${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; c.textAlign='center'; c.textBaseline='middle'; c.fillText(ch,x,y); }
+function mgText(c,t,x,y,size,col,align,weight){ c.font=`${weight||800} ${size}px system-ui,sans-serif`; c.textAlign=align||'center'; c.textBaseline='middle'; c.fillStyle=col||'#3a0f3f'; c.fillText(t,x,y); }
+function mgBg(c,top,bot){ const g=c.createLinearGradient(0,0,0,MGH); g.addColorStop(0,top); g.addColorStop(1,bot); c.fillStyle=g; c.fillRect(0,0,MGW,MGH); }
+function mgHud(t){ $('#mgScore').textContent=t; }
+
+function mgOpen(key){
+  const def=MG_GAMES[key]; if(!def) return;
+  initAudio();
+  $('#miniOv').hidden=true; $('#mgOv').hidden=false;
+  $('#mgTitle').textContent=def.title; mgHud('');
+  mg={def,key,s:null,playing:false,paused:false,raf:0,last:0};
+  requestAnimationFrame(()=>{ mgResize(); mgCard('intro'); mgDrawIdle(); });
+}
+function mgClose(){
+  if(!mg) return;
+  cancelAnimationFrame(mg.raf); mg=null;
+  $('#mgOv').hidden=true; $('#miniOv').hidden=false;
+  renderMiniBests();
+if(window.__TESTMG) window.__mg=()=>mg;
+}
+function mgDrawIdle(){ if(!mg) return; if(mg.s&&mg.def.draw) mg.def.draw(mgCx,mg.s); else if(mg.def.idle) mg.def.idle(mgCx); }
+// the card over the canvas: intro, game over, and anything a game wants (the heist's level list)
+function mgCard(kind,info){
+  const def=mg.def, card=$('#mgCard'), best=mgBest(mg.key);
+  card.hidden=false;
+  if(def.card){ const h=def.card(kind,info); if(h!=null){ card.innerHTML=h; mgWireCard(); return; } }
+  const bestTxt=best?`<p class="note">Best: <b>${fmt(best)}</b>${def.unit?' '+def.unit:''}</p>`:'';
+  if(kind==='intro'){
+    card.innerHTML=`<div class="mgBig">${def.icon}</div><h2>${def.title}</h2><p class="how">${def.how}</p>${bestTxt}
+      <button data-act="play">Play</button><button class="ghost" data-act="back">Back to Mini Games</button>`;
+  } else {
+    const nb=info&&info.newBest;
+    card.innerHTML=`<div class="mgBig">${info.icon||def.icon}</div><h2>${info.title||'Game over'}</h2>
+      <p class="mgScoreBig">${fmt(info.score)}${def.unit?' <small>'+def.unit+'</small>':''}</p>
+      ${info.sub?`<p class="note">${info.sub}</p>`:''}
+      <p class="note">${nb?'🎉 <b>New best!</b>':'Best: <b>'+fmt(best)+'</b>'+(def.unit?' '+def.unit:'')}</p>
+      <button data-act="play">Play again</button><button class="ghost" data-act="back">Back to Mini Games</button>`;
+  }
+  mgWireCard();
+}
+function mgWireCard(){
+  $$('#mgCard [data-act]').forEach(b=>b.addEventListener('click',()=>{
+    const a=b.dataset.act;
+    if(a==='play') mgStart(b.dataset.arg);
+    else if(a==='back') mgClose();
+    else if(mg.def.cardAct) mg.def.cardAct(a,b.dataset.arg);
+  }));
+}
+function mgStart(arg){
+  if(!mg) return; initAudio();
+  $('#mgCard').hidden=true;
+  mg.s=mg.def.start(arg); mg.playing=true; mg.paused=false; mg.last=performance.now();
+  cancelAnimationFrame(mg.raf); mg.raf=requestAnimationFrame(mgLoop);
+}
+function mgLoop(now){
+  if(!mg) return;
+  const dt=Math.min(0.05,(now-mg.last)/1000); mg.last=now;
+  if(mg.playing&&!mg.paused&&mg.def.update) mg.def.update(mg.s,dt);
+  if(!mg) return;
+  mg.def.draw(mgCx,mg.s);
+  if(mg.paused){ mgCx.fillStyle='rgba(20,0,30,.55)'; mgCx.fillRect(0,0,MGW,MGH); mgText(mgCx,'Paused',MGW/2,MGH/2-14,34,'#fff'); mgText(mgCx,'Tap to keep playing',MGW/2,MGH/2+22,16,'#ffd6e8','center',600); }
+  mg.raf=requestAnimationFrame(mgLoop);
+}
+// a game calls this when a round ends
+function mgEnd(score,info){
+  if(!mg) return;
+  mg.playing=false;
+  const rec=save.mini[mg.key]=Object.assign({best:0,plays:0},save.mini[mg.key]||{});
+  rec.plays++; const newBest=score>rec.best; if(newBest) rec.best=score; persist();
+  setTimeout(()=>{ if(mg) mgCard('over',Object.assign({score,newBest},info||{})); },650);
+}
+function renderMiniBests(){
+  $$('.miniGame[data-mg]').forEach(b=>{ const k=b.dataset.mg, el=b.querySelector('.mgBest'); const v=mgBest(k), d=MG_GAMES[k];
+    if(el) el.textContent=v?`Best: ${fmt(v)}${d&&d.unit?' '+d.unit:''}`:''; });
+}
+// input
+function mgPos(e){ const r=mgCv.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; }
+mgCv.addEventListener('pointerdown',e=>{
+  if(!mg||!mg.s) return; e.preventDefault();
+  if(mg.paused){ mg.paused=false; mg.last=performance.now(); return; }
+  if(!mg.playing) return;
+  try{ mgCv.setPointerCapture(e.pointerId); }catch(_){}
+  const [x,y]=mgPos(e); if(mg.def.down) mg.def.down(mg.s,x,y,e.pointerId);
+});
+mgCv.addEventListener('pointermove',e=>{ if(!mg||!mg.playing||mg.paused) return; const [x,y]=mgPos(e); if(mg.def.move) mg.def.move(mg.s,x,y,e.pointerId,e.buttons||e.pressure>0); });
+const mgUp=e=>{ if(!mg||!mg.playing||mg.paused) return; const [x,y]=mgPos(e); if(mg.def.up) mg.def.up(mg.s,x,y,e.pointerId); };
+mgCv.addEventListener('pointerup',mgUp); mgCv.addEventListener('pointercancel',mgUp);
+mgCv.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('keydown',e=>{
+  if(!mg||$('#mgOv').hidden) return;
+  if(e.target&&e.target.closest&&e.target.closest('input,select,button')&&e.code!=='Escape'){ e.stopImmediatePropagation(); return; }
+  if(e.code==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); if(mg.playing&&!mg.paused) mg.paused=true; else if(!mg.playing) mgClose(); return; }
+  if(!mg.playing) { if((e.code==='Enter'||e.code==='Space')&&!$('#mgCard').hidden){ const p=$('#mgCard [data-act=play]'); if(p){ e.preventDefault(); p.click(); } } e.stopImmediatePropagation(); return; }
+  if(mg.paused){ if(e.code==='Space'||e.code==='KeyP'){ mg.paused=false; mg.last=performance.now(); } e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if(e.code==='KeyP'){ mg.paused=true; e.stopImmediatePropagation(); return; }
+  if(mg.def.key&&mg.def.key(mg.s,e.code,true,e.repeat)!==false) e.preventDefault();
+  e.stopImmediatePropagation();
+},true);
+window.addEventListener('keyup',e=>{ if(!mg||!mg.playing) return; if(mg.def.key) mg.def.key(mg.s,e.code,false,false); e.stopImmediatePropagation(); },true);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&mg&&mg.playing) mg.paused=true; });
+window.addEventListener('resize',()=>{ if(mg) requestAnimationFrame(mgResize); });
+$('#mgX').addEventListener('click',mgClose);
+$('#mgPause').addEventListener('click',()=>{ if(mg&&mg.playing){ mg.paused=!mg.paused; mg.last=performance.now(); } });
+// floating "+10" style labels and confetti bits
+function mgPop(s,x,y,t,col){ (s.pops=s.pops||[]).push({x,y,t,col:col||'#ff2e88',life:0.8}); }
+function mgPopsStep(s,dt){ if(s.pops) s.pops=s.pops.filter(p=>(p.life-=dt)>0); }
+function mgPopsDraw(c,s){ for(const p of s.pops||[]){ c.globalAlpha=Math.min(1,p.life*2); mgText(c,p.t,p.x,p.y-(0.8-p.life)*50,20,p.col); } c.globalAlpha=1; }
+
+// ---------- 1. Whack-a-Cheek ----------
+MG_GAMES.whack={
+  title:'Whack-a-Cheek', icon:'🖐️', unit:'pts',
+  how:'Butts pop out of the holes. <b>Slap them</b> before they hide! ✨ Gold butts are worth 5×. <b>Don\'t slap 🌵 cactus butts</b>: three of those and you\'re out. 45 seconds on the clock.',
+  start(){ const s={t:45,score:0,combo:0,lives:3,holes:[],spawn:0.6,hands:[]}; for(let i=0;i<9;i++) s.holes.push({kind:null,up:0,life:0,hit:0}); this.layout(s); return s; },
+  layout(s){
+    const top=96, avail=MGH-top-28, cell=Math.min(MGW/3.1,avail/3.25); s.cell=cell; s.ox=(MGW-cell*3)/2;
+    s.rowH=Math.min(avail/3,cell*1.45); s.oy=top+(avail-s.rowH*3)/2;
+  },
+  resize(s){ this.layout(s); },
+  hole(s,i){ return [s.ox+(i%3+0.5)*s.cell, s.oy+(Math.floor(i/3)+0.78)*s.rowH]; },
+  update(s,dt){
+    s.t-=dt; const el=45-s.t, speed=1+el/30;
+    s.spawn-=dt;
+    if(s.spawn<=0){
+      s.spawn=Math.max(0.32,0.85-el*0.012)*(0.7+Math.random()*0.6);
+      const free=s.holes.map((h,i)=>h.kind?-1:i).filter(i=>i>=0);
+      if(free.length){ const i=free[Math.floor(Math.random()*free.length)], r=Math.random();
+        Object.assign(s.holes[i],{kind:r<0.08?'gold':r<0.08+Math.min(0.3,0.14+el*0.004)?'cactus':'butt',up:0,life:Math.max(0.6,1.25-el*0.013),hit:0,rising:true}); }
+    }
+    for(const h of s.holes){
+      if(!h.kind) continue;
+      if(h.hit){ h.hit+=dt; if(h.hit>0.35){ h.kind=null; } continue; }
+      if(h.rising){ h.up=Math.min(1,h.up+dt*7*speed); if(h.up>=1) h.rising=false; }
+      else { h.life-=dt; if(h.life<=0){ h.up-=dt*7; if(h.up<=0){ if(h.kind!=='cactus') s.combo=0; h.kind=null; h.up=0; } } }
+    }
+    s.hands=s.hands.filter(p=>(p.l-=dt)>0); mgPopsStep(s,dt);
+    mgHud(`⏱ ${Math.max(0,Math.ceil(s.t))}s · ${fmt(s.score)} · ${'❤️'.repeat(s.lives)}`);
+    if(s.t<=0||s.lives<=0){ s.t=Math.max(0,s.t); mgSnd('over'); mgEnd(s.score,{title:s.lives<=0?'Cactus\'d! 🌵':'Time\'s up!',icon:s.lives<=0?'🌵':'⏱️',sub:`Best combo: ${s.bestCombo||0}`}); }
+  },
+  down(s,x,y){
+    let hitAny=false;
+    s.holes.forEach((h,i)=>{
+      if(!h.kind||h.hit||h.up<0.35) return;
+      const [hx,hy]=this.hole(s,i), r=s.cell*0.42;
+      if(Math.abs(x-hx)<r&&y>hy-r*1.7&&y<hy+r*0.5){
+        hitAny=true; h.hit=0.001; s.hands.push({x:hx,y:hy-s.cell*0.25,l:0.35});
+        if(h.kind==='cactus'){ s.lives--; s.combo=0; mgSnd('bad'); vibe(120); mgPop(s,hx,hy-s.cell*0.5,'OUCH!','#e3102b'); }
+        else { s.combo++; s.bestCombo=Math.max(s.bestCombo||0,s.combo); const m=1+Math.floor(s.combo/5), pts=(h.kind==='gold'?50:10)*m; s.score+=pts;
+          mgSnd(h.kind==='gold'?'gold':'slap'); vibe(18); mgPop(s,hx,hy-s.cell*0.5,'+'+pts+(m>1?' ×'+m:''),h.kind==='gold'?'#ff9500':'#ff2e88'); }
+      }
+    });
+    if(!hitAny) s.combo=0;
+  },
+  draw(c,s){
+    mgBg(c,'#ffe3ee','#ffb3cf');
+    for(let i=0;i<9;i++){
+      const [x,y]=this.hole(s,i), r=s.cell*0.42, h=s.holes[i];
+      c.fillStyle='#5a2040'; c.beginPath(); c.ellipse(x,y,r,r*0.32,0,0,Math.PI*2); c.fill();
+      if(h.kind){
+        c.save(); c.beginPath(); c.rect(x-r*1.6,y-s.cell,r*3.2,s.cell); c.clip();
+        const rise=(1-Math.max(0,h.up))*s.cell*0.75, by=y-r*0.55+rise;
+        if(h.kind==='cactus'){
+          c.fillStyle='#2fa84f'; c.strokeStyle='#1d6e33'; c.lineWidth=3;
+          c.beginPath(); c.roundRect?c.roundRect(x-r*0.38,by-r*0.9,r*0.76,r*1.9,r*0.38):c.rect(x-r*0.38,by-r*0.9,r*0.76,r*1.9); c.fill(); c.stroke();
+          c.beginPath(); c.roundRect?c.roundRect(x-r*0.95,by-r*0.35,r*0.4,r*0.8,r*0.2):c.rect(x-r*0.95,by-r*0.35,r*0.4,r*0.8); c.fill(); c.stroke();
+          c.beginPath(); c.roundRect?c.roundRect(x+r*0.55,by-r*0.55,r*0.4,r*0.8,r*0.2):c.rect(x+r*0.55,by-r*0.55,r*0.4,r*0.8); c.fill(); c.stroke();
+          c.fillStyle='#fff'; for(let k=0;k<6;k++){ c.fillRect(x-r*0.3+(k%2)*r*0.45,by-r*0.7+k*r*0.28,3,3); }
+        } else mgButt(c,x,by,r*0.55,{gold:h.kind==='gold',red:h.hit?1:0,squish:h.hit?0.8:0,undies:'#ff2e88'});
+        c.restore();
+      }
+      c.fillStyle='#ff8fb8'; c.beginPath(); c.ellipse(x,y+r*0.12,r*1.05,r*0.22,0,0,Math.PI); c.fill();
+    }
+    for(const p of s.hands){ c.globalAlpha=p.l/0.35; mgEmoji(c,'🖐️',p.x,p.y,s.cell*0.5); } c.globalAlpha=1;
+    mgPopsDraw(c,s);
+    if(s.combo>=5) mgText(c,`🔥 Combo ${s.combo}`,MGW/2,60,18,'#ff2e88');
+  },
+};
+
+// ---------- 2. Booty Bounce ----------
+MG_GAMES.bounce={
+  title:'Booty Bounce', icon:'🍑', unit:'pts',
+  how:'<b>Tap</b> (or press Space) to make the booty bounce. Fly through the gaps in the toilet-paper towers. Each tower you clear is a point.',
+  start(){ const s={x:MGW*0.3,y:MGH*0.45,vy:0,started:false,dead:false,score:0,pipes:[],dist:0,puffs:[],t:0}; return s; },
+  k(){ return MGH/700; },
+  flap(s){ if(s.dead) return; s.started=true; s.vy=-430*this.k(); mgSnd('toot'); s.puffs.push({x:s.x-26*this.k(),y:s.y+10*this.k(),l:0.5}); },
+  update(s,dt){
+    const k=this.k(); s.t+=dt; mgPopsStep(s,dt);
+    s.puffs=s.puffs.filter(p=>(p.l-=dt)>0); s.puffs.forEach(p=>{ p.x-=60*dt; p.y+=10*dt; });
+    if(!s.started){ s.y=MGH*0.45+Math.sin(s.t*3)*10*k; mgHud('Tap to bounce'); return; }
+    if(s.dead) return;
+    const speed=(150+Math.min(110,s.score*4))*k, gap=Math.max(150,215-s.score*2.5)*k;
+    s.vy+=1350*k*dt; s.y+=s.vy*dt;
+    s.dist+=speed*dt;
+    for(const p of s.pipes) p.x-=speed*dt;
+    if(!s.pipes.length||s.pipes[s.pipes.length-1].x<MGW-230*k){
+      const margin=90*k, cy=margin+gap/2+Math.random()*(MGH-2*margin-gap);
+      s.pipes.push({x:MGW+40*k,cy,gap,w:62*k,passed:false});
+    }
+    s.pipes=s.pipes.filter(p=>p.x>-80*k);
+    const r=24*k;
+    for(const p of s.pipes){
+      if(!p.passed&&p.x+p.w<s.x-r){ p.passed=true; s.score++; mgSnd('ding'); mgPop(s,s.x,s.y-40*k,'+1'); }
+      if(s.x+r*0.85>p.x&&s.x-r*0.85<p.x+p.w&&(s.y-r*0.75<p.cy-p.gap/2||s.y+r*0.75>p.cy+p.gap/2)) return this.die(s);
+    }
+    if(s.y>MGH-30*k||s.y<-40*k) return this.die(s);
+    mgHud(`🍑 ${s.score}`);
+  },
+  die(s){ s.dead=true; mgSnd('bad'); vibe(100); setTimeout(()=>{ if(mg&&mg.s===s) fart(0.5); },150); mgEnd(s.score,{title:'Splat!',icon:'💨',sub:s.score>=10?'Nice flying!':'Tip: short, steady taps work best.'}); },
+  down(s){ this.flap(s); },
+  key(s,code,down,rep){ if(down&&!rep&&(code==='Space'||code==='ArrowUp'||code==='KeyW')) this.flap(s); else return false; },
+  draw(c,s){
+    const k=this.k();
+    mgBg(c,'#bfe8ff','#ffe3ee');
+    c.fillStyle='rgba(255,255,255,.7)'; for(let i=0;i<4;i++){ const x=((i*170-s.dist*0.2)%(MGW+200)+MGW+200)%(MGW+200)-100; c.beginPath(); c.ellipse(x,80+i*60*k,50*k,18*k,0,0,Math.PI*2); c.fill(); }
+    for(const p of s.pipes){
+      for(const [y0,y1] of [[0,p.cy-p.gap/2],[p.cy+p.gap/2,MGH]]){
+        c.fillStyle='#fffaf3'; c.fillRect(p.x,y0,p.w,y1-y0);
+        c.strokeStyle='#e8d9c9'; c.lineWidth=1; for(let y=y0+14*k;y<y1;y+=14*k){ c.beginPath(); c.moveTo(p.x,y); c.lineTo(p.x+p.w,y); c.stroke(); }
+        c.strokeStyle='#d6c3ad'; c.lineWidth=2; c.strokeRect(p.x,y0,p.w,y1-y0);
+        const ey=y0===0?y1:y0; c.fillStyle='#fff'; c.beginPath(); c.ellipse(p.x+p.w/2,ey,p.w*0.55,9*k,0,0,Math.PI*2); c.fill(); c.strokeStyle='#d6c3ad'; c.stroke();
+        c.fillStyle='#c9b29a'; c.beginPath(); c.ellipse(p.x+p.w/2,ey,p.w*0.16,4*k,0,0,Math.PI*2); c.fill();
+      }
+    }
+    c.fillStyle='#7ccf6b'; c.fillRect(0,MGH-30*k,MGW,30*k);
+    for(const p of s.puffs){ c.globalAlpha=p.l*1.6; c.fillStyle='#b5d77a'; c.beginPath(); c.arc(p.x,p.y,(1-p.l)*22*k+6*k,0,Math.PI*2); c.fill(); } c.globalAlpha=1;
+    c.save(); c.translate(s.x,s.y); c.rotate(Math.max(-0.5,Math.min(0.9,s.vy/(900*k)))); mgButt(c,0,0,17*k,{undies:'#ff2e88',red:s.dead?1:0}); c.restore();
+    mgPopsDraw(c,s);
+    if(s.started) mgText(c,String(s.score),MGW/2,60*k,44*k,'#fff'); else mgText(c,'Tap to bounce!',MGW/2,MGH*0.3,26,'#ff2e88');
+  },
+};
+
+// ---------- 3. Cheek Clapper ----------
+MG_GAMES.clap={
+  title:'Cheek Clapper', icon:'👏', unit:'rounds',
+  how:'Watch which cheeks clap, then <b>copy the pattern</b>: tap the left or right side (or press F / J). Every round adds one more clap. How long a pattern can you remember?',
+  start(){ const s={seq:[],step:0,phase:'wait',timer:0.8,lit:-1,litT:0,round:0,flash:0,wrong:-1}; this.extend(s); return s; },
+  extend(s){ s.seq.push(Math.random()<0.5?0:1); s.phase='wait'; s.timer=0.7; s.step=0; },
+  speed(s){ return Math.max(0.22,0.5-s.seq.length*0.018); },
+  light(s,side){ s.lit=side; s.litT=0.22; slapSound(side); vibe(15); },
+  update(s,dt){
+    s.litT-=dt; if(s.litT<=0) s.lit=-1; mgPopsStep(s,dt);
+    if(s.phase==='wait'){ s.timer-=dt; if(s.timer<=0){ s.phase='show'; s.step=0; s.timer=0.1; } }
+    else if(s.phase==='show'){ s.timer-=dt; if(s.timer<=0){ if(s.step<s.seq.length){ this.light(s,s.seq[s.step]); s.step++; s.timer=this.speed(s)+0.12; } else { s.phase='input'; s.step=0; } } }
+    else if(s.phase==='next'){ s.timer-=dt; if(s.timer<=0) this.extend(s); }
+    mgHud(`Round ${s.seq.length} · ${s.phase==='input'?'Your turn!':s.phase==='show'||s.phase==='wait'?'Watch…':'Nice!'}`);
+  },
+  tap(s,side){
+    if(s.phase!=='input') return;
+    if(side===s.seq[s.step]){ this.light(s,side); s.step++;
+      if(s.step>=s.seq.length){ s.round=s.seq.length; s.phase='next'; s.timer=0.75; mgSnd('ding'); mgPop(s,MGW/2,MGH*0.25,'Round '+s.round+' ✓','#1fbf6a'); }
+    } else { s.wrong=side; s.phase='done'; mgSnd('bad'); vibe(120); mgEnd(s.round,{title:'Wrong cheek!',icon:'😳',sub:`The pattern was ${s.seq.length} claps long.`}); }
+  },
+  down(s,x){ this.tap(s,x<MGW/2?0:1); },
+  key(s,code,down,rep){ if(!down||rep) return; if(LEFT.has(code)||code==='ArrowLeft') this.tap(s,0); else if(RIGHT.has(code)||code==='ArrowRight') this.tap(s,1); else return false; },
+  draw(c,s){
+    mgBg(c,'#2a0f3a','#5a1d58');
+    const r=Math.min(MGW*0.24,MGH*0.2), cx=MGW/2, cy=MGH*0.55;
+    c.fillStyle='rgba(255,255,255,.06)'; c.fillRect(0,0,MGW/2,MGH);
+    mgButt(c,cx,cy,r,{squish:s.lit>=0?0.5:0});
+    for(const side of [0,1]){
+      const x=cx+(side?1:-1)*r*0.78;
+      if(s.lit===side){ c.globalAlpha=0.6; c.fillStyle=side?'#ffcc33':'#4fd1ff'; c.beginPath(); c.ellipse(x,cy,r*0.95,r,0,0,Math.PI*2); c.fill(); c.globalAlpha=1; mgEmoji(c,'👋',x,cy-r*1.35,r*0.55); }
+      if(s.wrong===side){ c.globalAlpha=0.6; c.fillStyle='#e3102b'; c.beginPath(); c.ellipse(x,cy,r*0.95,r,0,0,Math.PI*2); c.fill(); c.globalAlpha=1; }
+      mgText(c,side?'RIGHT':'LEFT',x,cy+r*1.35,15,'#ffd6e8');
+    }
+    const msg=s.phase==='input'?'Your turn: copy it!':s.phase==='next'?'Nice!':'Watch the cheeks…';
+    mgText(c,msg,MGW/2,MGH*0.16,22,'#fff');
+    if(s.phase==='input'){ const n=s.seq.length; for(let i=0;i<n;i++){ c.fillStyle=i<s.step?'#1fbf6a':'rgba(255,255,255,.3)'; const w=Math.min(14,(MGW-40)/n-4); c.beginPath(); c.arc(MGW/2+(i-(n-1)/2)*(w+4),MGH*0.23,w/2,0,Math.PI*2); c.fill(); } }
+    mgPopsDraw(c,s);
+  },
+};
+
+// ---------- 4. Peach Catcher ----------
+MG_GAMES.catch={
+  title:'Peach Catcher', icon:'🧺', unit:'pts',
+  how:'<b>Drag</b> (or use ← → / A D) to slide the undies and catch falling 🍑 peaches. ✨ Gold peaches are worth 5. Dodge 🌵 cacti and 🥚 rotten eggs: three hits and you\'re out.',
+  start(){ return {x:MGW/2,tx:MGW/2,items:[],spawn:0.8,score:0,lives:3,combo:0,t:0,keys:{l:0,r:0},flash:0}; },
+  update(s,dt){
+    s.t+=dt; mgPopsStep(s,dt); s.flash=Math.max(0,s.flash-dt);
+    const k=MGH/700, sp=(120+Math.min(230,s.t*5))*k;
+    if(s.keys.l||s.keys.r) s.tx=Math.max(40,Math.min(MGW-40,s.x+(s.keys.r-s.keys.l)*560*dt));
+    s.x+=(s.tx-s.x)*Math.min(1,dt*18);
+    s.spawn-=dt;
+    if(s.spawn<=0){ s.spawn=Math.max(0.28,0.85-s.t*0.012)*(0.75+Math.random()*0.5); const r=Math.random(), bad=Math.min(0.38,0.16+s.t*0.004);
+      s.items.push({x:30+Math.random()*(MGW-60),y:-30,v:sp*(0.85+Math.random()*0.35),kind:r<0.07?'gold':r<0.07+bad?(Math.random()<0.5?'cactus':'egg'):'peach',rot:Math.random()*6}); }
+    const by=MGH-70*k, bw=Math.max(80,MGW*0.2);
+    for(const it of s.items){
+      it.y+=it.v*dt; it.rot+=dt*2;
+      if(!it.done&&it.y>by-24*k&&it.y<by+16*k&&Math.abs(it.x-s.x)<bw/2){
+        it.done=true;
+        if(it.kind==='cactus'||it.kind==='egg'){ s.lives--; s.combo=0; s.flash=0.3; mgSnd('bad'); vibe(100); mgPop(s,it.x,by-30*k,it.kind==='egg'?'Stinky!':'Ouch!','#e3102b'); }
+        else { s.combo++; const m=1+Math.floor(s.combo/10), pts=(it.kind==='gold'?5:1)*m; s.score+=pts; mgSnd(it.kind==='gold'?'gold':'pop'); mgPop(s,it.x,by-30*k,'+'+pts,it.kind==='gold'?'#ff9500':'#ff2e88'); }
+      } else if(!it.done&&it.y>MGH+20){ it.done=true; if(it.kind==='peach'||it.kind==='gold') s.combo=0; }
+    }
+    s.items=s.items.filter(it=>!it.done);
+    mgHud(`🍑 ${fmt(s.score)} · ${'❤️'.repeat(Math.max(0,s.lives))}`);
+    if(s.lives<=0){ s.lives=0; mgSnd('over'); mgEnd(s.score,{title:'Out of undies room!',icon:'🧺',sub:`You lasted ${Math.round(s.t)} seconds.`}); }
+  },
+  down(s,x){ s.tx=Math.max(40,Math.min(MGW-40,x)); },
+  move(s,x,y,id,pressed){ if(pressed) s.tx=Math.max(40,Math.min(MGW-40,x)); },
+  key(s,code,down){ if(code==='ArrowLeft'||code==='KeyA') s.keys.l=down?1:0; else if(code==='ArrowRight'||code==='KeyD') s.keys.r=down?1:0; else return false; },
+  draw(c,s){
+    const k=MGH/700;
+    mgBg(c,'#fff0d6','#ffc4da');
+    for(const it of s.items){
+      c.save(); c.translate(it.x,it.y); c.rotate(Math.sin(it.rot)*0.3);
+      mgEmoji(c,it.kind==='peach'?'🍑':it.kind==='gold'?'🍑':it.kind==='cactus'?'🌵':'🥚',0,0,40*k);
+      if(it.kind==='gold'){ c.globalCompositeOperation='source-atop'; c.globalAlpha=0.45; c.fillStyle='#ffd400'; c.fillRect(-25*k,-25*k,50*k,50*k); c.globalCompositeOperation='source-over'; c.globalAlpha=1; mgEmoji(c,'✨',18*k,-16*k,18*k); }
+      if(it.kind==='egg'){ c.strokeStyle='#7a9a2a'; c.lineWidth=2; for(const dx of [-8,0,8]){ c.beginPath(); c.moveTo(dx*k,-24*k); c.quadraticCurveTo(dx*k+5,-32*k,dx*k,-40*k); c.stroke(); } }
+      c.restore();
+    }
+    const by=MGH-70*k, bw=Math.max(80,MGW*0.2);
+    c.fillStyle=s.flash>0?'#e3102b':'#ff2e88';
+    c.beginPath(); c.moveTo(s.x-bw/2,by-16*k); c.lineTo(s.x+bw/2,by-16*k); c.quadraticCurveTo(s.x+bw/2-6,by+22*k,s.x+bw*0.12,by+30*k); c.lineTo(s.x-bw*0.12,by+30*k); c.quadraticCurveTo(s.x-bw/2+6,by+22*k,s.x-bw/2,by-16*k); c.fill();
+    c.fillStyle='#fff'; c.fillRect(s.x-bw/2,by-18*k,bw,7*k);
+    c.fillStyle='rgba(255,255,255,.5)'; c.beginPath(); c.arc(s.x-bw*0.2,by+4*k,4*k,0,Math.PI*2); c.arc(s.x+bw*0.15,by+10*k,4*k,0,Math.PI*2); c.fill();
+    mgPopsDraw(c,s);
+    if(s.combo>=10) mgText(c,`🔥 ×${1+Math.floor(s.combo/10)}`,MGW/2,40,18,'#ff2e88');
+  },
+};
+
+// ---------- 5. Spank Bank Heist ----------
+const HEIST_PAR=[14,10,37,33,31,34,31,34,48,38];
+function heistStars(lv,moves){ const p=HEIST_PAR[lv]; return moves<=p?3:moves<=Math.ceil(p*1.5)?2:1; }
+function heistRec(){ const r=save.mini.heist||(save.mini.heist={}); if(!r.best_lv) r.best_lv={}; if(r.best==null) r.best=0; if(r.plays==null) r.plays=0; return r; }
+function heistTotal(){ const r=heistRec(); return Object.values(r.best_lv).reduce((a,b)=>a+b,0); }
+function heistUnlocked(){ const r=heistRec(); let u=0; while(u<HEIST_LEVELS.length-1&&r.best_lv[u]) u++; return u; }
+MG_GAMES.heist={
+  title:'Spank Bank Heist', icon:'🕵️', unit:'★',
+  how:'Sneak through the museum after dark. <b>Walk into every butt statue to slap it</b>, then escape through the door. Guards see 3 tiles ahead: don\'t let the flashlight touch you! Move with the arrows (or swipe, or the arrow keys). Each move is one turn.',
+  card(kind,info){
+    const r=heistRec(), un=heistUnlocked();
+    const lvls=HEIST_LEVELS.map((L,i)=>{ const st=r.best_lv[i]||0, lock=i>un;
+      return `<button class="hLv${lock?' lock':''}" ${lock?'disabled':''} data-act="play" data-arg="${i}"><b>${i+1}</b><span>${lock?'🔒':'★'.repeat(st)+'☆'.repeat(3-st)}</span></button>`; }).join('');
+    const pick=`<p class="note" style="margin:8px 0 6px">Pick a level · ${heistTotal()} / 30 ★</p><div class="hGrid">${lvls}</div>`;
+    if(kind==='intro') return `<div class="mgBig">🕵️</div><h2>Spank Bank Heist</h2><p class="how">${this.how}</p>${pick}<button class="ghost" data-act="back">Back to Mini Games</button>`;
+    if(kind==='over'&&info.win){
+      const nx=info.lv+1<HEIST_LEVELS.length;
+      return `<div class="mgBig">🏆</div><h2>Level ${info.lv+1} cracked!</h2><p class="mgScoreBig">${'★'.repeat(info.stars)}${'☆'.repeat(3-info.stars)}</p>
+        <p class="note">${info.moves} moves · par ${HEIST_PAR[info.lv]}${info.stars<3?' · beat par for 3 ★':''}</p>
+        ${nx?`<button data-act="play" data-arg="${info.lv+1}">Next level ▶</button>`:'<p class="note"><b>You robbed the whole museum!</b> 🍑</p>'}
+        <button class="ghost" data-act="play" data-arg="${info.lv}">Replay</button><button class="ghost" data-act="levels">Levels</button>`;
+    }
+    if(kind==='over') return `<div class="mgBig">🚨</div><h2>Caught!</h2><p class="note">${info.why||'A guard spotted you.'}</p>
+      <button data-act="play" data-arg="${info.lv}">Try again</button><button class="ghost" data-act="levels">Levels</button>`;
+    return null;
+  },
+  cardAct(a){ if(a==='levels') mgCard('intro'); },
+  start(arg){ const lv=Math.max(0,Math.min(HEIST_LEVELS.length-1,arg==null||arg===''?heistUnlocked():+arg)); const st=heistInit(lv);
+    const s={st,anim:1,prev:null,msg:HEIST_LEVELS[lv].tip||'',msgT:HEIST_LEVELS[lv].tip?6:0,shake:0,slapFx:[],sx:0,sy:0}; this.layout(s); return s; },
+  layout(s){
+    const P=s.st.P, padTop=58, pad=170;
+    s.ts=Math.floor(Math.min((MGW-16)/P.w,(MGH-padTop-pad)/P.h,64)); s.gx=Math.round((MGW-s.ts*P.w)/2); s.gy=Math.round(padTop+(MGH-padTop-pad-s.ts*P.h)/2);
+    const bs=Math.min(62,MGW/5.4), cx=MGW/2, cy=MGH-pad/2+6;
+    s.btns=[{a:'u',x:cx,y:cy-bs*1.02,t:'▲'},{a:'d',x:cx,y:cy+bs*1.02,t:'▼'},{a:'l',x:cx-bs*1.12,y:cy,t:'◀'},{a:'r',x:cx+bs*1.12,y:cy,t:'▶'},{a:'w',x:cx,y:cy,t:'wait'}]; s.bs=bs;
+  },
+  resize(s){ this.layout(s); },
+  act(s,a){
+    const st=s.st; if(st.over||s.anim<1) return;
+    const before=heistClone(st), r=heistAct(st,a);
+    if(!r.ok){ if(r.ev==='locked'){ s.msg='The door is locked: slap every statue first!'; s.msgT=2.5; mgSnd('lo'); } else mgSnd('lo'); s.shake=0.15; return; }
+    s.prev=before; s.anim=0;
+    mgHud(`Lv ${st.lv+1} · 🍑${st.P.statues.filter((_,i)=>st.slapped&(1<<i)).length}/${st.P.statues.length} · ${st.moves}`);
+    if(r.ev==='slap'){ slapSound(Math.random()<.5?0:1); vibe(20); const si=before.P.statues.findIndex((p,i)=>(st.slapped&(1<<i))&&!(before.slapped&(1<<i))); const p=st.P.statues[si]; s.slapFx.push({x:p[0],y:p[1],l:0.6}); }
+    else if(r.ev==='move'||r.ev==='wait') mgSnd('step');
+    if(r.ev==='win'){ mgSnd('win'); const stars=heistStars(st.lv,st.moves), rec=heistRec(); rec.plays++; rec.best_lv[st.lv]=Math.max(rec.best_lv[st.lv]||0,stars); rec.best=heistTotal(); persist();
+      mg.playing=false; setTimeout(()=>{ if(mg) mgCard('over',{win:true,lv:st.lv,stars,moves:st.moves}); },700); }
+    if(r.ev==='caught'){ mgSnd('alarm'); vibe([80,60,80]); s.shake=0.4; mg.playing=false;
+      setTimeout(()=>{ if(mg) mgCard('over',{win:false,lv:st.lv,why:'A guard spotted you. Watch the yellow flashlight tiles and tap wait for them to look away.'}); },900); }
+  },
+  update(s,dt){ s.anim=Math.min(1,s.anim+dt/0.14); s.msgT-=dt; s.shake=Math.max(0,s.shake-dt); s.slapFx=s.slapFx.filter(f=>(f.l-=dt)>0);
+    const st=s.st; mgHud(`Lv ${st.lv+1} · 🍑${st.P.statues.filter((_,i)=>st.slapped&(1<<i)).length}/${st.P.statues.length} · ${st.moves}`); },
+  down(s,x,y){
+    for(const b of s.btns) if(Math.hypot(x-b.x,y-b.y)<s.bs*0.55){ this.act(s,b.a); s.dn=null; return; }
+    s.dn=[x,y];
+  },
+  up(s,x,y){
+    if(!s.dn) return; const [x0,y0]=s.dn; s.dn=null; const dx=x-x0, dy=y-y0;
+    if(Math.hypot(dx,dy)>24){ this.act(s,Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u')); return; }
+    const tx=Math.floor((x-s.gx)/s.ts), ty=Math.floor((y-s.gy)/s.ts), st=s.st;
+    if(tx===st.px&&ty===st.py) this.act(s,'w');
+    else if(Math.abs(tx-st.px)+Math.abs(ty-st.py)===1) this.act(s,tx>st.px?'r':tx<st.px?'l':ty>st.py?'d':'u');
+  },
+  key(s,code,down,rep){ if(!down) return; const m={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',Space:'w',Period:'w'}[code]; if(m) this.act(s,m); else return false; },
+  draw(c,s){
+    const st=s.st, P=st.P, T=s.ts, ease=1-Math.pow(1-s.anim,3);
+    mgBg(c,'#1a0d2b','#2c1240');
+    c.save(); if(s.shake>0) c.translate((Math.random()-.5)*10*s.shake,(Math.random()-.5)*10*s.shake);
+    for(let y=0;y<P.h;y++) for(let x=0;x<P.w;x++){
+      const ch=P.g[y][x], X=s.gx+x*T, Y=s.gy+y*T;
+      if(ch==='#'){ c.fillStyle='#4b1f4f'; c.fillRect(X,Y,T,T); c.fillStyle='#5e2862'; c.fillRect(X,Y,T,T*0.18); }
+      else { c.fillStyle=(x+y)%2?'#efe1c8':'#e4d2b3'; c.fillRect(X,Y,T,T); }
+    }
+    // guards' flashlight tiles (where they're looking now)
+    const gpos=(g,i)=>{ if(!s.prev||s.anim>=1) return [g.x,g.y]; const p=s.prev.guards[i]; return [p.x+(g.x-p.x)*ease,p.y+(g.y-p.y)*ease]; };
+    c.fillStyle='rgba(255,221,64,.38)';
+    st.guards.forEach(g=>{ heistVision(st,g).forEach(([x,y],k)=>{ if(k) c.fillRect(s.gx+x*T+1,s.gy+y*T+1,T-2,T-2); }); });
+    // exit door
+    const all=heistAllSlapped(st), EX=s.gx+P.ex*T, EY=s.gy+P.ey*T;
+    c.fillStyle=all?'#1fbf6a':'#8a6f80'; c.fillRect(EX+T*0.12,EY+T*0.08,T*0.76,T*0.84); mgEmoji(c,all?'🚪':'🔒',EX+T/2,EY+T/2,T*0.55);
+    // statues
+    P.statues.forEach(([x,y],i)=>{ const X=s.gx+x*T, Y=s.gy+y*T, done=st.slapped&(1<<i);
+      c.fillStyle='#cfc6d6'; c.fillRect(X+T*0.18,Y+T*0.62,T*0.64,T*0.3); c.fillStyle='#a99db4'; c.fillRect(X+T*0.18,Y+T*0.62,T*0.64,T*0.06);
+      mgButt(c,X+T/2,Y+T*0.4,T*0.2,{skin:done?'#f7b99b':'#e8e0ee',red:done?1:0}); if(done) mgEmoji(c,'✋',X+T*0.72,Y+T*0.2,T*0.3); });
+    for(const f of s.slapFx){ c.globalAlpha=f.l/0.6; mgText(c,'SLAP!',s.gx+(f.x+0.5)*T,s.gy+f.y*T-(0.6-f.l)*30,Math.max(12,T*0.32),'#ff2e88'); } c.globalAlpha=1;
+    // guards
+    st.guards.forEach((g,i)=>{ const [gx,gy]=gpos(g,i), X=s.gx+gx*T+T/2, Y=s.gy+gy*T+T/2, [dx,dy]=HEIST_DIRS[g.f];
+      c.fillStyle='rgba(255,221,64,.9)'; c.beginPath(); c.arc(X+dx*T*0.38,Y+dy*T*0.38,T*0.1,0,Math.PI*2); c.fill();
+      mgEmoji(c,'👮',X,Y,T*0.78); });
+    // you
+    let px=st.px, py=st.py; if(s.prev&&s.anim<1){ px=s.prev.px+(st.px-s.prev.px)*ease; py=s.prev.py+(st.py-s.prev.py)*ease; }
+    mgEmoji(c,st.over==='caught'?'😱':'🖐️',s.gx+px*T+T/2,s.gy+py*T+T/2,T*0.72);
+    c.restore();
+    // the pad
+    for(const b of s.btns){ c.fillStyle=b.a==='w'?'rgba(255,255,255,.14)':'rgba(255,46,136,.88)'; c.beginPath(); c.arc(b.x,b.y,s.bs*0.46,0,Math.PI*2); c.fill(); mgText(c,b.t,b.x,b.y+1,b.a==='w'?s.bs*0.22:s.bs*0.36,'#fff'); }
+    mgText(c,`${HEIST_LEVELS[st.lv].name} · par ${HEIST_PAR[st.lv]}`,MGW/2,24,15,'#ffd6e8','center',700);
+    if(s.msgT>0&&s.msg){ c.globalAlpha=Math.min(1,s.msgT); const w=Math.min(MGW-24,520); c.fillStyle='rgba(255,46,136,.95)'; c.fillRect((MGW-w)/2,40,w,40); this.wrap(c,s.msg,MGW/2,60,w-16); c.globalAlpha=1; }
+  },
+  wrap(c,t,x,y,w){ c.font='700 13px system-ui,sans-serif'; const words=t.split(' '), lines=[]; let l=''; for(const wd of words){ const tt=l?l+' '+wd:wd; if(c.measureText(tt).width>w&&l){ lines.push(l); l=wd; } else l=tt; } lines.push(l);
+    lines.slice(0,2).forEach((ln,i)=>mgText(c,ln,x,y+(i-(Math.min(2,lines.length)-1)/2)*15,13,'#fff','center',700)); },
+  idle(c){ mgBg(c,'#1a0d2b','#2c1240'); },
+};
+MG_GAMES.whack.idle=c=>mgBg(c,'#ffe3ee','#ffb3cf');
+MG_GAMES.bounce.idle=c=>mgBg(c,'#bfe8ff','#ffe3ee');
+MG_GAMES.clap.idle=c=>mgBg(c,'#2a0f3a','#5a1d58');
+MG_GAMES.catch.idle=c=>mgBg(c,'#fff0d6','#ffc4da');
+$$('.miniGame[data-mg]').forEach(b=>b.addEventListener('click',()=>mgOpen(b.dataset.mg)));
+renderMiniBests();
+if(window.__TESTMG) window.__mg=()=>mg;
+
 initCaps();
 })();
 
